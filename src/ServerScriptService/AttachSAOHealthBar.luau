@@ -43,7 +43,7 @@ crystalRoot.Anchored = false
 crystalRoot.CanCollide = false
 crystalRoot.Massless = true
 crystalRoot.CastShadow = false
-crystalRoot.CFrame = head.CFrame * CFrame.new(0, 2.55, 0)
+crystalRoot.CFrame = head.CFrame * CFrame.new(0, 2.80, 0)
 crystalRoot.Parent = crystalModel
 crystalModel.PrimaryPart = crystalRoot
 
@@ -51,7 +51,7 @@ local crystalMotor = Instance.new("Motor6D")
 crystalMotor.Name = "CrystalMotor"
 crystalMotor.Part0 = head
 crystalMotor.Part1 = crystalRoot
-crystalMotor.C0 = CFrame.new(0, 2.55, 0)
+crystalMotor.C0 = CFrame.new(0, 2.80, 0)
 crystalMotor.C1 = CFrame.new(0, 0, 0)
 crystalMotor.Parent = head
 
@@ -124,7 +124,7 @@ local nameGui = Instance.new("BillboardGui")
 nameGui.Name = "SAONameplateGui"
 nameGui.Adornee = head
 nameGui.Size = UDim2.new(4.8, 0, 1.05, 0)
-nameGui.StudsOffset = Vector3.new(0, 1.38, 0)
+nameGui.StudsOffset = Vector3.new(0, 1.60, 0)
 nameGui.AlwaysOnTop = false
 nameGui.MaxDistance = 100
 nameGui.LightInfluence = 0
@@ -164,23 +164,24 @@ arcModel.Name = "SAOCurvedHPBar"
 arcModel.Parent = npc
 
 local SEGMENTS = 24
-local RADIUS = 2.95
-local TOP_Y = 2.22
-local START_ANGLE = math.rad(8)
-local END_ANGLE   = math.rad(122)
+local RADIUS = 2.85
+local TOP_Y = 2.65
+local START_ANGLE = math.rad(28)
+local END_ANGLE   = math.rad(126)
+local TILT_ANGLE  = math.rad(28)
 
 local arcLength = RADIUS * math.abs(END_ANGLE - START_ANGLE)
-local segWidth = (arcLength / SEGMENTS) * 1.14
+local segWidth = (arcLength / SEGMENTS) * 1.15
 
 local function getSegmentHeight(t: number): number
-	if t <= 0.54 then
-		return 0.40
-	elseif t <= 0.62 then
-		local k = (t - 0.54) / 0.08
-		return 0.40 - (0.40 - 0.21) * k
+	if t <= 0.52 then
+		return 0.32
+	elseif t <= 0.60 then
+		local k = (t - 0.52) / 0.08
+		return 0.32 - (0.32 - 0.17) * k
 	else
-		local k = (t - 0.62) / 0.38
-		return 0.21 * (1 - k * 0.86)
+		local k = (t - 0.60) / 0.40
+		return 0.17 * (1 - k * 0.86)
 	end
 end
 
@@ -232,7 +233,7 @@ for i = 1, SEGMENTS do
 
 	local outward = Vector3.new(-math.sin(theta), 0, -math.cos(theta))
 	local pos = Vector3.new(px, py, pz)
-	local segLocalCF = CFrame.lookAt(pos, pos + outward)
+	local segLocalCF = CFrame.lookAt(pos, pos + outward) * CFrame.Angles(TILT_ANGLE, 0, 0)
 
 	local seg = Instance.new("Part")
 	seg.Name = string.format("ArcSeg_%02d", i)
@@ -293,7 +294,7 @@ end
 humanoid.HealthChanged:Connect(onHealthChanged)
 humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(onHealthChanged)
 
-local baseCrystalC0 = CFrame.new(0, 2.55, 0)
+local baseCrystalC0 = CFrame.new(0, 2.80, 0)
 local elapsed = 0
 
 RunService.Heartbeat:Connect(function(dt)
