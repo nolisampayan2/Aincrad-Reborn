@@ -17,6 +17,8 @@ An R6 Roblox experience inspired by Aincrad, featuring custom boss NPCs and equi
 - `src/ServerScriptService/AttachSAOHealthBar.luau` — Attaches the 3D curved SAO stepped HP arc (`SAOCurvedHPBar`) wrapping around Red Commander's head/shoulder, the floating faceted crimson crystal (`SAOCrystal`) with dark outline and bob/spin animation, a clean nameplate, and the reactive `SAOHealthBarController` (Green `> 50%`, Yellow `30%–50%`, Red `< 30%`).
 - `src/ServerScriptService/SwordCombatServer.luau` — Equips spawning players (R6 & R15) with an Iron Sword and diagonal back scabbard, handles back draw/sheath `Motor6D` handoffs, 4-hit M1 combo cooldowns, and server-side hit detection.
 - `src/StarterPlayer/StarterPlayerScripts/SwordCombatClient.luau` — Input Action System bindings (`[E / 1]` Draw/Sheath, `[LMB]` M1 Combo), smooth procedural upper-body animations, slash trails, SAO hit flash + damage popups, and control hint HUD.
+- `src/ServerScriptService/RedCommanderLifecycle.luau` — Handles Red Commander's non-ragdoll SAO death trigger, 6-second boss respawn loop, and SAO teleport entrance broadcasts.
+- `src/StarterPlayer/StarterPlayerScripts/RedCommanderVFX.luau` — Client-side SAO polygon shatter death VFX (64+ glowing shards + `CONGRATULATIONS!` banner) and SAO cyan teleport pillar + converging polygon spawn VFX.
 
 ## Usage in Roblox Studio
 
