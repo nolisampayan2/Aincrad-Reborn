@@ -14,7 +14,9 @@ An R6 Roblox experience inspired by Aincrad, featuring custom boss NPCs and equi
   - Slicked-back ash grey-brown hair with side strand and centered commander face
   - **LiberatorShield** (mounted on `Left Arm` with silver beveled rim and crimson cross)
   - **LiberatorSword** (vertical double-edged broadsword held in `Right Arm` with flared silver crossguard, crimson cross emblem, and pointed wedge tip)
-- `src/ServerScriptService/AttachSAOHealthBar.luau` — Attaches the 3D curved SAO stepped HP arc (`SAOCurvedHPBar`) wrapping around Red Commander's head/shoulder, the floating faceted crimson crystal (`SAOCrystal`) with dark outline and bob/spin animation, a clean nameplate, and the reactive `SAOHealthBarController` (Green / Yellow / Red health thresholds).
+- `src/ServerScriptService/AttachSAOHealthBar.luau` — Attaches the 3D curved SAO stepped HP arc (`SAOCurvedHPBar`) wrapping around Red Commander's head/shoulder, the floating faceted crimson crystal (`SAOCrystal`) with dark outline and bob/spin animation, a clean nameplate, and the reactive `SAOHealthBarController` (Green `> 50%`, Yellow `30%–50%`, Red `< 30%`).
+- `src/ServerScriptService/SwordCombatServer.luau` — Equips spawning players (R6 & R15) with an Iron Sword and diagonal back scabbard, handles back draw/sheath `Motor6D` handoffs, 4-hit M1 combo cooldowns, and server-side hit detection.
+- `src/StarterPlayer/StarterPlayerScripts/SwordCombatClient.luau` — Input Action System bindings (`[E / 1]` Draw/Sheath, `[LMB]` M1 Combo), smooth procedural upper-body animations, slash trails, SAO hit flash + damage popups, and control hint HUD.
 
 ## Usage in Roblox Studio
 
