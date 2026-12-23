@@ -64,11 +64,11 @@ local ANIMS_R6: { [string]: any } = {
 		},
 	},
 	Sheath = {
-		duration = 0.42, trailStart = 99, trailEnd = 99, glintAt = nil,
+		duration = 0.25, trailStart = 99, trailEnd = 99, glintAt = nil,
 		keys = {
 			{ t = 0.00, ease = easeOutCubic,   root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
-			{ t = 0.18, ease = easeInOutCubic, root = rad(6,0,-22),  rArm = rad(-24,-30,164),   lArm = rad(10,0,-20),    neck = rad(-4,0,18) },
-			{ t = 0.42, ease = easeOutCubic,   root = ZERO,          rArm = ZERO,               lArm = ZERO,             neck = ZERO },
+			{ t = 0.10, ease = easeOutCubic,   root = rad(5,0,-20),  rArm = rad(-24,-28,164),   lArm = rad(8,0,-16),     neck = rad(-3,0,16) },
+			{ t = 0.25, ease = easeOutCubic,   root = ZERO,          rArm = ZERO,               lArm = ZERO,             neck = ZERO },
 		},
 	},
 	Swing1 = {
@@ -102,13 +102,13 @@ local ANIMS_R6: { [string]: any } = {
 		},
 	},
 	Swing4 = {
-		duration = 0.64, trailStart = 0.16, trailEnd = 0.30, glintAt = 0.12,
+		duration = 0.56, trailStart = 0.10, trailEnd = 0.24, glintAt = 0.08,
 		keys = {
 			{ t = 0.00, ease = easeOutCubic,   root = rad(-8,0,28),  rArm = rad(20,32,134),     lArm = rad(14,10,20),    neck = rad(5,0,-22) },
-			{ t = 0.15, ease = easeInOutCubic, root = rad(-16,0,-14),rArm = rad(-14,8,176),     lArm = rad(-8,-12,-120), neck = rad(10,0,10) },
-			{ t = 0.26, ease = easeOutBack,    root = rad(24,0,26),  rArm = rad(16,18,4),       lArm = rad(18,14,42),    neck = rad(-14,0,-20) },
-			{ t = 0.42, ease = easeOutCubic,   root = rad(20,0,22),  rArm = rad(14,16,8),       lArm = rad(16,12,36),    neck = rad(-10,0,-16) },
-			{ t = 0.64, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
+			{ t = 0.10, ease = easeOutCubic,   root = rad(-16,0,-14),rArm = rad(-14,8,176),     lArm = rad(-8,-12,-120), neck = rad(10,0,10) },
+			{ t = 0.20, ease = easeOutBack,    root = rad(24,0,26),  rArm = rad(16,18,4),       lArm = rad(18,14,42),    neck = rad(-14,0,-20) },
+			{ t = 0.35, ease = easeOutCubic,   root = rad(20,0,22),  rArm = rad(14,16,8),       lArm = rad(16,12,36),    neck = rad(-10,0,-16) },
+			{ t = 0.56, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
 		},
 	},
 }
@@ -131,11 +131,11 @@ local ANIMS_R15: { [string]: any } = {
 		},
 	},
 	Sheath = {
-		duration = 0.42, trailStart = 99, trailEnd = 99, glintAt = nil,
+		duration = 0.25, trailStart = 99, trailEnd = 99, glintAt = nil,
 		keys = {
 			{ t = 0.00, ease = easeOutCubic,   root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
-			{ t = 0.18, ease = easeInOutCubic, root = rad(-6,-20,0),  rArm = rad(162,28,20),    lArm = rad(18,0,-12),   neck = rad(4,18,0) },
-			{ t = 0.42, ease = easeOutCubic,   root = ZERO,           rArm = ZERO,              lArm = ZERO,            neck = ZERO },
+			{ t = 0.10, ease = easeOutCubic,   root = rad(-5,-18,0),  rArm = rad(162,26,18),    lArm = rad(14,0,-10),   neck = rad(3,16,0) },
+			{ t = 0.25, ease = easeOutCubic,   root = ZERO,           rArm = ZERO,              lArm = ZERO,            neck = ZERO },
 		},
 	},
 	Swing1 = {
@@ -169,13 +169,13 @@ local ANIMS_R15: { [string]: any } = {
 		},
 	},
 	Swing4 = {
-		duration = 0.64, trailStart = 0.16, trailEnd = 0.30, glintAt = 0.12,
+		duration = 0.56, trailStart = 0.10, trailEnd = 0.24, glintAt = 0.08,
 		keys = {
 			{ t = 0.00, ease = easeOutCubic,   root = rad(8,26,0),    rArm = rad(132,-30,-18),  lArm = rad(-18,-10,-12),neck = rad(-5,-20,0) },
-			{ t = 0.15, ease = easeInOutCubic, root = rad(16,-14,0),  rArm = rad(174,-8,14),    lArm = rad(118,12,8),   neck = rad(-10,10,0) },
-			{ t = 0.26, ease = easeOutBack,    root = rad(-22,24,0),  rArm = rad(6,-18,-16),    lArm = rad(-38,-14,-18),neck = rad(12,-18,0) },
-			{ t = 0.42, ease = easeOutCubic,   root = rad(-18,20,0),  rArm = rad(10,-16,-14),   lArm = rad(-32,-12,-16),neck = rad(10,-14,0) },
-			{ t = 0.64, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
+			{ t = 0.10, ease = easeOutCubic,   root = rad(16,-14,0),  rArm = rad(174,-8,14),    lArm = rad(118,12,8),   neck = rad(-10,10,0) },
+			{ t = 0.20, ease = easeOutBack,    root = rad(-22,24,0),  rArm = rad(6,-18,-16),    lArm = rad(-38,-14,-18),neck = rad(12,-18,0) },
+			{ t = 0.35, ease = easeOutCubic,   root = rad(-18,20,0),  rArm = rad(10,-16,-14),   lArm = rad(-32,-12,-16),neck = rad(10,-14,0) },
+			{ t = 0.56, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
 		},
 	},
 }
@@ -347,12 +347,13 @@ local SFX_DRAW     = "rbxassetid://5752235534"      -- Crisp metallic Sword Unsh
 local SFX_SHEATH   = "rbxassetid://76330370205277"  -- Smooth Sword Equip/Sheath slide
 local SFX_SWING    = "rbxassetid://134671877618939" -- Clean smooth sword swing whoosh (no noise)
 local SFX_HEAVY    = "rbxassetid://6241709963"      -- Heavy metallic sword swing (Hit 4 finisher)
-local SFX_HIT      = "rbxassetid://87790001103601"  -- Crisp fast blade slash impact
-local SFX_FINISHER = "rbxassetid://83628892728395"  -- Deeper heavy blade slash finisher
+local SFX_HIT_1    = "rbxassetid://127083126906441" -- Punchy sword M1 hit 1
+local SFX_HIT_3    = "rbxassetid://96944301354568"  -- Punchy sword M1 hit 3 variation
+local SFX_FINISHER = "rbxassetid://113348440996081" -- Heavy cleave/slice finisher hit
 
 task.spawn(function()
 	local preloadList: { Instance } = {}
-	for _, id in ipairs({ SFX_DRAW, SFX_SHEATH, SFX_SWING, SFX_HEAVY, SFX_HIT, SFX_FINISHER }) do
+	for _, id in ipairs({ SFX_DRAW, SFX_SHEATH, SFX_SWING, SFX_HEAVY, SFX_HIT_1, SFX_HIT_3, SFX_FINISHER }) do
 		local ap = Instance.new("AudioPlayer")
 		ap.Asset = id
 		table.insert(preloadList, ap)
@@ -543,7 +544,8 @@ local function spawnHitVFX(pos: Vector3, damage: number, step: number?, attacker
 	local hitStep = step or 1
 	local isFinisher = (hitStep == 4)
 	spawnRedSlashArc(pos, attackerCF, hitStep)
-	play3DAudio(if isFinisher then SFX_FINISHER else SFX_HIT, pos, if isFinisher then 1.0 else 0.85, (if isFinisher then 0.92 else 0.98) + (math.random() - 0.5) * 0.08)
+	local hitSfx = if isFinisher then SFX_FINISHER elseif hitStep == 3 then SFX_HIT_3 else SFX_HIT_1
+	play3DAudio(hitSfx, pos, if isFinisher then 1.05 else 0.88, (if isFinisher then 0.98 else 1.02) + (math.random() - 0.5) * 0.06)
 	local flash = Instance.new("Part")
 	flash.Name = "SAOHitFlash"
 	flash.Shape = Enum.PartType.Ball
@@ -673,20 +675,18 @@ swordRemote.OnClientEvent:Connect(function(eventType, arg1, arg2, arg3, arg4)
 		end)
 	elseif eventType == "PlaySheath" then
 		playAnimForPlayer(arg1, "Sheath")
-		task.delay(0.12, function()
-			local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if hrp then play3DAudio(SFX_SHEATH, hrp.Position, 0.62, 0.92) end
-		end)
+		local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if hrp then play3DAudio(SFX_SHEATH, hrp.Position, 0.68, 1.16) end
 	elseif eventType == "PlaySwing" then
 		local s = arg2 or 1
 		playAnimForPlayer(arg1, "Swing" .. tostring(s))
-		local delayTime = if s == 4 then 0.12 else 0.06
+		local delayTime = if s == 4 then 0.04 else 0.02
 		task.delay(delayTime, function()
 			local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if hrp then
-				local pitches = { 1.04, 0.97, 1.08, 0.92 }
+				local pitches = { 1.04, 0.97, 1.08, 0.96 }
 				local asset = if s == 4 then SFX_HEAVY else SFX_SWING
-				play3DAudio(asset, hrp.Position, if s == 4 then 0.92 else 0.78, pitches[s] or 1.0)
+				play3DAudio(asset, hrp.Position, if s == 4 then 0.95 else 0.80, pitches[s] or 1.0)
 			end
 		end)
 	elseif eventType == "HitVFX" then

@@ -34,7 +34,7 @@ local SWORD_EQUIPPED_R15 = CFrame.new(0, -0.18, -0.14) * CFrame.Angles(math.rad(
 local COMBO_DAMAGE = { 85, 90, 105, 160 }
 local COMBO_COOLDOWN = { 0.34, 0.34, 0.36, 0.58 }
 local COMBO_RESET_TIME = 1.25
-local HIT_DELAY = { 0.11, 0.11, 0.12, 0.17 }
+local HIT_DELAY = { 0.09, 0.09, 0.10, 0.12 }
 
 local playerState: { [Player]: any } = {}
 
@@ -171,7 +171,7 @@ swordRemote.OnServerEvent:Connect(function(player, action)
 			end)
 		else
 			swordRemote:FireAllClients("PlaySheath", player)
-			task.delay(0.18, function()
+			task.delay(0.10, function()
 				if not state.swordMotor or not state.swordMotor.Parent then return end
 				state.swordMotor.Part0 = state.torso
 				state.swordMotor.C0 = state.sheathC0
@@ -179,7 +179,7 @@ swordRemote.OnServerEvent:Connect(function(player, action)
 				state.comboStep = 0
 				state.character:SetAttribute("SwordEquipped", false)
 			end)
-			task.delay(0.38, function()
+			task.delay(0.24, function()
 				state.busy = false
 				if state.character then state.character:SetAttribute("IsBusy", false) end
 			end)
