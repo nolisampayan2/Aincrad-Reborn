@@ -1,250 +1,329 @@
 --!strict
 -- AttachSAOHealthBar.luau
--- Attaches the Sword Art Online-style stepped HP bar BillboardGui, "+" buff badge,
--- and reactive TweenService health controller to Workspace["Red Commander"].
+-- Attaches a 3D curved SAO stepped HP arc wrapping around the character,
+-- a floating faceted 3D crimson crystal above the head, a clean nameplate,
+-- and a reactive Heartbeat controller for smooth HP drain + crystal bob/spin.
 
 local Workspace = game:GetService("Workspace")
 local npc = Workspace:FindFirstChild("Red Commander")
 assert(npc, "Red Commander NPC not found in Workspace")
 
+local torso = npc:FindFirstChild("Torso") :: BasePart?
 local head = npc:FindFirstChild("Head") :: BasePart?
 local humanoid = npc:FindFirstChildOfClass("Humanoid")
-assert(head and humanoid, "Missing Head or Humanoid on Red Commander")
+assert(torso and head and humanoid, "Missing Torso, Head, or Humanoid on Red Commander")
 
 -- Hide default Roblox nameplate/healthbar
 humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 
-local oldGui = head:FindFirstChild("SAOHealthBarGui")
-if oldGui then oldGui:Destroy() end
-local oldScript = npc:FindFirstChild("SAOHealthBarController")
-if oldScript then oldScript:Destroy() end
-
-local billboard = Instance.new("BillboardGui")
-billboard.Name = "SAOHealthBarGui"
-billboard.Adornee = head
-billboard.Size = UDim2.new(6.8, 0, 2.0, 0)
-billboard.StudsOffset = Vector3.new(0, 2.35, 0)
-billboard.AlwaysOnTop = false
-billboard.MaxDistance = 120
-billboard.LightInfluence = 0
-billboard.Parent = head
-
-local root = Instance.new("Frame")
-root.Name = "Root"
-root.Size = UDim2.fromScale(1, 1)
-root.BackgroundTransparency = 1
-root.Parent = billboard
-
--- Boss Nameplate
-local nameLabel = Instance.new("TextLabel")
-nameLabel.Name = "BossName"
-nameLabel.Position = UDim2.fromScale(0.03, 0.08)
-nameLabel.Size = UDim2.fromScale(0.62, 0.30)
-nameLabel.BackgroundTransparency = 1
-nameLabel.Text = "Red Commander"
-nameLabel.TextColor3 = Color3.fromRGB(246, 248, 252)
-nameLabel.TextStrokeColor3 = Color3.fromRGB(20, 24, 30)
-nameLabel.TextStrokeTransparency = 0.25
-nameLabel.Font = Enum.Font.GothamBold
-nameLabel.TextScaled = true
-nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-nameLabel.Parent = root
-
--- SAO "+" Status Badge
-local badge = Instance.new("Frame")
-badge.Name = "StatusBadge"
-badge.Position = UDim2.fromScale(0.66, 0.02)
-badge.Size = UDim2.fromScale(0.115, 0.38)
-badge.BackgroundColor3 = Color3.fromRGB(246, 248, 250)
-badge.BackgroundTransparency = 0.06
-badge.BorderSizePixel = 0
-badge.Parent = root
-
-local badgeAspect = Instance.new("UIAspectRatioConstraint")
-badgeAspect.AspectRatio = 1
-badgeAspect.Parent = badge
-
-local badgeCorner = Instance.new("UICorner")
-badgeCorner.CornerRadius = UDim.new(0.22, 0)
-badgeCorner.Parent = badge
-
-local badgeStroke = Instance.new("UIStroke")
-badgeStroke.Color = Color3.fromRGB(95, 100, 108)
-badgeStroke.Thickness = 1.6
-badgeStroke.Transparency = 0.15
-badgeStroke.Parent = badge
-
-local plusV = Instance.new("Frame")
-plusV.Name = "PlusV"
-plusV.AnchorPoint = Vector2.new(0.5, 0.5)
-plusV.Position = UDim2.fromScale(0.5, 0.5)
-plusV.Size = UDim2.fromScale(0.14, 0.56)
-plusV.BackgroundColor3 = Color3.fromRGB(82, 86, 94)
-plusV.BorderSizePixel = 0
-plusV.Parent = badge
-
-local plusH = Instance.new("Frame")
-plusH.Name = "PlusH"
-plusH.AnchorPoint = Vector2.new(0.5, 0.5)
-plusH.Position = UDim2.fromScale(0.5, 0.5)
-plusH.Size = UDim2.fromScale(0.56, 0.14)
-plusH.BackgroundColor3 = Color3.fromRGB(82, 86, 94)
-plusH.BorderSizePixel = 0
-plusH.Parent = badge
-
--- Stepped SAO HP Bar
-local barContainer = Instance.new("Frame")
-barContainer.Name = "BarContainer"
-barContainer.Position = UDim2.fromScale(0.03, 0.45)
-barContainer.Size = UDim2.fromScale(0.94, 0.34)
-barContainer.BackgroundTransparency = 1
-barContainer.Parent = root
-
-local bezelLeft = Instance.new("Frame")
-bezelLeft.Name = "BezelLeft"
-bezelLeft.Position = UDim2.fromScale(0, 0)
-bezelLeft.Size = UDim2.fromScale(0.68, 1)
-bezelLeft.BackgroundColor3 = Color3.fromRGB(238, 242, 246)
-bezelLeft.BackgroundTransparency = 0.08
-bezelLeft.BorderSizePixel = 0
-bezelLeft.ZIndex = 1
-bezelLeft.Parent = barContainer
-
-local bezelRight = Instance.new("Frame")
-bezelRight.Name = "BezelRight"
-bezelRight.Position = UDim2.fromScale(0.67, 0)
-bezelRight.Size = UDim2.fromScale(0.33, 0.64)
-bezelRight.BackgroundColor3 = Color3.fromRGB(238, 242, 246)
-bezelRight.BackgroundTransparency = 0.08
-bezelRight.BorderSizePixel = 0
-bezelRight.ZIndex = 1
-bezelRight.Parent = barContainer
-
-local trackLeft = Instance.new("Frame")
-trackLeft.Name = "TrackLeft"
-trackLeft.Position = UDim2.fromScale(0.012, 0.12)
-trackLeft.Size = UDim2.fromScale(0.658, 0.76)
-trackLeft.BackgroundColor3 = Color3.fromRGB(58, 62, 68)
-trackLeft.BackgroundTransparency = 0.18
-trackLeft.BorderSizePixel = 0
-trackLeft.ClipsDescendants = true
-trackLeft.ZIndex = 2
-trackLeft.Parent = barContainer
-
-local trackRight = Instance.new("Frame")
-trackRight.Name = "TrackRight"
-trackRight.Position = UDim2.fromScale(0.668, 0.12)
-trackRight.Size = UDim2.fromScale(0.320, 0.42)
-trackRight.BackgroundColor3 = Color3.fromRGB(58, 62, 68)
-trackRight.BackgroundTransparency = 0.18
-trackRight.BorderSizePixel = 0
-trackRight.ClipsDescendants = true
-trackRight.ZIndex = 2
-trackRight.Parent = barContainer
-
-local function makeFill(parentFrame: Frame, name: string): Frame
-	local fill = Instance.new("Frame")
-	fill.Name = name
-	fill.Position = UDim2.fromScale(0, 0)
-	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = Color3.fromRGB(112, 226, 56)
-	fill.BorderSizePixel = 0
-	fill.ZIndex = 3
-	fill.Parent = parentFrame
-
-	local grad = Instance.new("UIGradient")
-	grad.Rotation = 90
-	grad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 255, 255)),
-		ColorSequenceKeypoint.new(0.35, Color3.fromRGB(232, 255, 224)),
-		ColorSequenceKeypoint.new(1.0, Color3.fromRGB(178, 205, 175)),
-	})
-	grad.Parent = fill
-
-	local gloss = Instance.new("Frame")
-	gloss.Name = "TopGloss"
-	gloss.Position = UDim2.fromScale(0, 0)
-	gloss.Size = UDim2.fromScale(1, 0.28)
-	gloss.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	gloss.BackgroundTransparency = 0.72
-	gloss.BorderSizePixel = 0
-	gloss.ZIndex = 4
-	gloss.Parent = fill
-
-	return fill
+-- Remove previous UI/models if re-running
+for _, old in ipairs({
+	head:FindFirstChild("SAOHealthBarGui"),
+	head:FindFirstChild("SAONameplateGui"),
+	head:FindFirstChild("CrystalMotor"),
+	npc:FindFirstChild("SAOHealthBarController"),
+	npc:FindFirstChild("SAOCurvedHPBar"),
+	npc:FindFirstChild("SAOCrystal"),
+}) do
+	if old then old:Destroy() end
 end
 
-makeFill(trackLeft, "FillLeft")
-makeFill(trackRight, "FillRight")
+-- ==========================================
+-- 1. FLOATING FACETED 3D SAO CRYSTAL ABOVE HEAD
+-- ==========================================
+local crystalModel = Instance.new("Model")
+crystalModel.Name = "SAOCrystal"
+crystalModel.Parent = npc
 
-local hpText = Instance.new("TextLabel")
-hpText.Name = "HPText"
-hpText.Position = UDim2.fromScale(0.66, 0.68)
-hpText.Size = UDim2.fromScale(0.34, 0.30)
-hpText.BackgroundTransparency = 1
-hpText.Text = string.format("%d / %d", math.floor(humanoid.Health), math.floor(humanoid.MaxHealth))
-hpText.TextColor3 = Color3.fromRGB(238, 242, 248)
-hpText.TextStrokeColor3 = Color3.fromRGB(20, 24, 30)
-hpText.TextStrokeTransparency = 0.3
-hpText.Font = Enum.Font.GothamMedium
-hpText.TextScaled = true
-hpText.TextXAlignment = Enum.TextXAlignment.Right
-hpText.ZIndex = 5
-hpText.Parent = barContainer
+local crystalRoot = Instance.new("Part")
+crystalRoot.Name = "CrystalRoot"
+crystalRoot.Size = Vector3.new(0.1, 0.1, 0.1)
+crystalRoot.Transparency = 1
+crystalRoot.Anchored = false
+crystalRoot.CanCollide = false
+crystalRoot.Massless = true
+crystalRoot.CastShadow = false
+crystalRoot.CFrame = head.CFrame * CFrame.new(0, 2.55, 0)
+crystalRoot.Parent = crystalModel
+crystalModel.PrimaryPart = crystalRoot
 
--- Reactive Controller Script
+local crystalMotor = Instance.new("Motor6D")
+crystalMotor.Name = "CrystalMotor"
+crystalMotor.Part0 = head
+crystalMotor.Part1 = crystalRoot
+crystalMotor.C0 = CFrame.new(0, 2.55, 0)
+crystalMotor.C1 = CFrame.new(0, 0, 0)
+crystalMotor.Parent = head
+
+local w = 0.30
+local topH = 0.44
+local botH = 0.72
+
+local topColors = {
+	Color3.fromRGB(250, 72, 72),
+	Color3.fromRGB(224, 38, 44),
+	Color3.fromRGB(242, 58, 62),
+	Color3.fromRGB(205, 30, 36),
+}
+local botColors = {
+	Color3.fromRGB(215, 34, 40),
+	Color3.fromRGB(168, 18, 24),
+	Color3.fromRGB(196, 26, 32),
+	Color3.fromRGB(150, 14, 20),
+}
+
+for i = 0, 3 do
+	local rotY = CFrame.Angles(0, math.rad(i * 90), 0)
+
+	local topCW = Instance.new("CornerWedgePart")
+	topCW.Name = "TopCorner_" .. i
+	topCW.Size = Vector3.new(w, topH, w)
+	topCW.Color = topColors[i + 1]
+	topCW.Material = Enum.Material.SmoothPlastic
+	topCW.Anchored = false
+	topCW.CanCollide = false
+	topCW.Massless = true
+	topCW.CastShadow = false
+	topCW.CFrame = crystalRoot.CFrame * rotY * CFrame.new(-w / 2, topH / 2, w / 2)
+	topCW.Parent = crystalModel
+	local w1 = Instance.new("WeldConstraint")
+	w1.Part0 = crystalRoot
+	w1.Part1 = topCW
+	w1.Parent = topCW
+
+	local botCW = Instance.new("CornerWedgePart")
+	botCW.Name = "BotCorner_" .. i
+	botCW.Size = Vector3.new(w, botH, w)
+	botCW.Color = botColors[i + 1]
+	botCW.Material = Enum.Material.SmoothPlastic
+	botCW.Anchored = false
+	botCW.CanCollide = false
+	botCW.Massless = true
+	botCW.CastShadow = false
+	botCW.CFrame = crystalRoot.CFrame * rotY * CFrame.new(w / 2, -botH / 2, w / 2) * CFrame.Angles(0, 0, math.pi)
+	botCW.Parent = crystalModel
+	local w2 = Instance.new("WeldConstraint")
+	w2.Part0 = crystalRoot
+	w2.Part1 = botCW
+	w2.Parent = botCW
+end
+
+local crystalOutline = Instance.new("Highlight")
+crystalOutline.Name = "CrystalOutline"
+crystalOutline.Adornee = crystalModel
+crystalOutline.FillTransparency = 1
+crystalOutline.OutlineColor = Color3.fromRGB(36, 10, 14)
+crystalOutline.OutlineTransparency = 0.05
+crystalOutline.DepthMode = Enum.HighlightDepthMode.Occluded
+crystalOutline.Parent = crystalModel
+
+-- ==========================================
+-- 2. CLEAN NAMEPLATE BETWEEN HEAD & CRYSTAL
+-- ==========================================
+local nameGui = Instance.new("BillboardGui")
+nameGui.Name = "SAONameplateGui"
+nameGui.Adornee = head
+nameGui.Size = UDim2.new(4.8, 0, 1.05, 0)
+nameGui.StudsOffset = Vector3.new(0, 1.38, 0)
+nameGui.AlwaysOnTop = false
+nameGui.MaxDistance = 100
+nameGui.LightInfluence = 0
+nameGui.Parent = head
+
+local nameLbl = Instance.new("TextLabel")
+nameLbl.Name = "NameLabel"
+nameLbl.Position = UDim2.fromScale(0, 0)
+nameLbl.Size = UDim2.fromScale(1, 0.56)
+nameLbl.BackgroundTransparency = 1
+nameLbl.Text = "Red Commander"
+nameLbl.TextColor3 = Color3.fromRGB(250, 250, 252)
+nameLbl.TextStrokeColor3 = Color3.fromRGB(16, 18, 22)
+nameLbl.TextStrokeTransparency = 0.15
+nameLbl.Font = Enum.Font.GothamMedium
+nameLbl.TextScaled = true
+nameLbl.Parent = nameGui
+
+local titleLbl = Instance.new("TextLabel")
+titleLbl.Name = "TitleLabel"
+titleLbl.Position = UDim2.fromScale(0, 0.54)
+titleLbl.Size = UDim2.fromScale(1, 0.42)
+titleLbl.BackgroundTransparency = 1
+titleLbl.Text = "Boss"
+titleLbl.TextColor3 = Color3.fromRGB(235, 58, 66)
+titleLbl.TextStrokeColor3 = Color3.fromRGB(18, 12, 14)
+titleLbl.TextStrokeTransparency = 0.15
+titleLbl.Font = Enum.Font.GothamBold
+titleLbl.TextScaled = true
+titleLbl.Parent = nameGui
+
+-- ==========================================
+-- 3. 3D CURVED SAO ARC HP BAR WRAPPING AROUND HEAD / SHOULDER
+-- ==========================================
+local arcModel = Instance.new("Model")
+arcModel.Name = "SAOCurvedHPBar"
+arcModel.Parent = npc
+
+local SEGMENTS = 24
+local RADIUS = 2.95
+local TOP_Y = 2.22
+local START_ANGLE = math.rad(8)
+local END_ANGLE   = math.rad(122)
+
+local arcLength = RADIUS * math.abs(END_ANGLE - START_ANGLE)
+local segWidth = (arcLength / SEGMENTS) * 1.14
+
+local function getSegmentHeight(t: number): number
+	if t <= 0.54 then
+		return 0.40
+	elseif t <= 0.62 then
+		local k = (t - 0.54) / 0.08
+		return 0.40 - (0.40 - 0.21) * k
+	else
+		local k = (t - 0.62) / 0.38
+		return 0.21 * (1 - k * 0.86)
+	end
+end
+
+local function addFaceGui(part: Part, face: Enum.NormalId, segIndex: number)
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = (face == Enum.NormalId.Front) and "FrontUI" or "BackUI"
+	sg.Face = face
+	sg.LightInfluence = 0
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 120
+	sg.Parent = part
+
+	local border = Instance.new("Frame")
+	border.Name = "Border"
+	border.Size = UDim2.fromScale(1, 1)
+	border.BackgroundColor3 = Color3.fromRGB(238, 244, 248)
+	border.BorderSizePixel = 0
+	border.Parent = sg
+
+	local leftPad = (segIndex == 1) and 0.14 or 0
+	local rightPad = (segIndex == SEGMENTS) and 0.14 or 0
+	local track = Instance.new("Frame")
+	track.Name = "Track"
+	track.Position = UDim2.fromScale(leftPad, 0.13)
+	track.Size = UDim2.fromScale(1 - leftPad - rightPad, 0.74)
+	track.BackgroundColor3 = Color3.fromRGB(38, 42, 48)
+	track.BackgroundTransparency = 0.22
+	track.BorderSizePixel = 0
+	track.ClipsDescendants = true
+	track.Parent = border
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Position = UDim2.fromScale(0, 0)
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(122, 232, 42)
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+end
+
+for i = 1, SEGMENTS do
+	local t = (i - 0.5) / SEGMENTS
+	local theta = START_ANGLE + (END_ANGLE - START_ANGLE) * t
+	local h = getSegmentHeight(t)
+
+	local px = -math.sin(theta) * RADIUS
+	local pz = -math.cos(theta) * RADIUS
+	local py = TOP_Y - (h / 2)
+
+	local outward = Vector3.new(-math.sin(theta), 0, -math.cos(theta))
+	local pos = Vector3.new(px, py, pz)
+	local segLocalCF = CFrame.lookAt(pos, pos + outward)
+
+	local seg = Instance.new("Part")
+	seg.Name = string.format("ArcSeg_%02d", i)
+	seg.Size = Vector3.new(segWidth, h, 0.02)
+	seg.Transparency = 1
+	seg.Anchored = false
+	seg.CanCollide = false
+	seg.Massless = true
+	seg.CastShadow = false
+	seg.CFrame = torso.CFrame * segLocalCF
+	seg.Parent = arcModel
+
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = torso
+	weld.Part1 = seg
+	weld.Parent = seg
+
+	addFaceGui(seg, Enum.NormalId.Front, i)
+	addFaceGui(seg, Enum.NormalId.Back, i)
+end
+
+-- ==========================================
+-- 4. REACTIVE CONTROLLER (Curved HP Drain + Crystal Bob/Spin)
+-- ==========================================
 local controller = Instance.new("Script")
 controller.Name = "SAOHealthBarController"
 controller.Source = [[
-local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local npc = script.Parent
 local humanoid = npc:WaitForChild("Humanoid")
 local head = npc:WaitForChild("Head")
-local gui = head:WaitForChild("SAOHealthBarGui")
+local arcModel = npc:WaitForChild("SAOCurvedHPBar")
+local crystalMotor = head:WaitForChild("CrystalMotor")
 
-local barContainer = gui.Root.BarContainer
-local fillLeft = barContainer.TrackLeft.FillLeft
-local fillRight = barContainer.TrackRight.FillRight
-local hpText = barContainer.HPText
+local SEGMENTS = 24
+local COLOR_GREEN  = Color3.fromRGB(122, 232, 42)
+local COLOR_YELLOW = Color3.fromRGB(244, 206, 46)
+local COLOR_RED    = Color3.fromRGB(232, 54, 54)
 
-local SPLIT_RATIO = 0.68
-local COLOR_GREEN  = Color3.fromRGB(112, 226, 56) -- > 50%
-local COLOR_YELLOW = Color3.fromRGB(242, 202, 48) -- 20% - 50%
-local COLOR_RED    = Color3.fromRGB(230, 56, 56)  -- < 20%
+local segFills = {}
+for i = 1, SEGMENTS do
+	local seg = arcModel:WaitForChild(string.format("ArcSeg_%02d", i))
+	segFills[i] = {
+		front = seg.FrontUI.Border.Track.Fill,
+		back  = seg.BackUI.Border.Track.Fill,
+	}
+end
 
-local tweenInfo = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local displayedRatio = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
+local targetRatio = displayedRatio
 
-local function updateBar()
+local function onHealthChanged()
 	local maxHp = math.max(humanoid.MaxHealth, 1)
-	local hp = math.clamp(humanoid.Health, 0, maxHp)
-	local ratio = hp / maxHp
+	targetRatio = math.clamp(humanoid.Health / maxHp, 0, 1)
+end
 
-	local leftScale = math.clamp(ratio / SPLIT_RATIO, 0, 1)
-	local rightScale = math.clamp((ratio - SPLIT_RATIO) / (1 - SPLIT_RATIO), 0, 1)
+humanoid.HealthChanged:Connect(onHealthChanged)
+humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(onHealthChanged)
+
+local baseCrystalC0 = CFrame.new(0, 2.55, 0)
+local elapsed = 0
+
+RunService.Heartbeat:Connect(function(dt)
+	elapsed += dt
+
+	-- Gentle SAO crystal hover bob + slow spin
+	local bobY = math.sin(elapsed * 2.4) * 0.12
+	crystalMotor.C0 = baseCrystalC0 * CFrame.new(0, bobY, 0) * CFrame.Angles(0, elapsed * 1.1, 0)
+
+	-- Smoothly interpolate HP bar ratio
+	displayedRatio += (targetRatio - displayedRatio) * math.min(dt * 10, 1)
 
 	local barColor = COLOR_GREEN
-	if ratio <= 0.20 then
+	if displayedRatio <= 0.20 then
 		barColor = COLOR_RED
-	elseif ratio <= 0.50 then
+	elseif displayedRatio <= 0.50 then
 		barColor = COLOR_YELLOW
 	end
 
-	TweenService:Create(fillLeft, tweenInfo, {
-		Size = UDim2.fromScale(leftScale, 1),
-		BackgroundColor3 = barColor,
-	}):Play()
+	for i = 1, SEGMENTS do
+		local segStart = (i - 1) / SEGMENTS
+		local segEnd   = i / SEGMENTS
+		local segFill  = math.clamp((displayedRatio - segStart) / (segEnd - segStart), 0, 1)
 
-	TweenService:Create(fillRight, tweenInfo, {
-		Size = UDim2.fromScale(rightScale, 1),
-		BackgroundColor3 = barColor,
-	}):Play()
-
-	hpText.Text = string.format("%d / %d", math.ceil(hp), math.floor(maxHp))
-end
-
-humanoid.HealthChanged:Connect(updateBar)
-humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(updateBar)
-updateBar()
+		local pair = segFills[i]
+		pair.front.Size = UDim2.fromScale(segFill, 1)
+		pair.front.BackgroundColor3 = barColor
+		pair.back.Size  = UDim2.fromScale(segFill, 1)
+		pair.back.BackgroundColor3  = barColor
+	end
+end)
 ]]
 controller.Parent = npc
