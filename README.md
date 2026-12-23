@@ -1,0 +1,20 @@
+# Aincrad Reborn (Roblox R6)
+
+An R6 Roblox experience inspired by Aincrad, featuring custom boss NPCs and equipment.
+
+- **Place ID:** `131097269900436`
+- **Universe ID:** `10793403970`
+
+## Contents
+
+- `src/ServerScriptService/BuildRedCommander.luau` — Self-contained Luau builder script that constructs the **Red Commander** R6 boss NPC in `Workspace`, including:
+  - Standard R6 character rig (`Humanoid.RigType = Enum.HumanoidRigType.R6`, `MaxHealth = 2000`, standard R6 `Motor6D` joints)
+  - Crimson plate armor with white/silver trim, high collar, gorget, pauldrons, thigh tassets, knee guards, boots, and center tabard with white cross emblem
+  - Seamless flowing white commander cape
+  - Slicked-back ash grey-brown hair with side strand and centered commander face
+  - **LiberatorShield** (mounted on `Left Arm` with silver beveled rim and crimson cross)
+  - **LiberatorSword** (vertical double-edged broadsword held in `Right Arm` with flared silver crossguard, crimson cross emblem, and pointed wedge tip)
+
+## Usage in Roblox Studio
+
+Run `src/ServerScriptService/BuildRedCommander.luau` in the Roblox Studio Command Bar (or as a server setup script) to spawn or rebuild `Workspace["Red Commander"]` in front of your `SpawnLocation`.
