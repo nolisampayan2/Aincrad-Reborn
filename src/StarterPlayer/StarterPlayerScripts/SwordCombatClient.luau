@@ -370,7 +370,7 @@ local SFX_SHEATH   = "rbxassetid://76330370205277"  -- Smooth Sword Equip/Sheath
 local SFX_SWING    = "rbxassetid://134671877618939" -- Clean smooth sword swing whoosh (no noise)
 local SFX_HEAVY    = "rbxassetid://6241709963"      -- Heavy metallic sword swing (Hit 4 finisher)
 local SFX_HIT            = "rbxassetid://127083126906441" -- Unified default M1 sword hit SFX
-local SFX_SKILL_Z_CHARGE = "rbxassetid://81159401817357"  -- SAO Sword Skill Charge (replace with uploaded asset ID if desired)
+local SFX_SKILL_Z_CHARGE = "rbxassetid://71278911667862"  -- User-uploaded kirito_charge SAO Sword Skill SFX
 
 task.spawn(function()
 	local preloadList: { Instance } = {}
