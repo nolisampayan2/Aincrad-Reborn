@@ -338,7 +338,193 @@ RunService.Stepped:Connect(function(_, dt)
 	end
 end)
 
-local function spawnHitVFX(pos: Vector3, damage: number, isFinisher: boolean)
+-- ==========================================
+-- ROBLOX AUDIO API (AudioPlayer + Wire + AudioEmitter)
+-- ==========================================
+local SFX_SWING = "rbxassetid://5789211405"
+local SFX_SWING_ALT = "rbxassetid://128069607726183"
+local SFX_HIT = "rbxassetid://106888836265705"
+local SFX_FINISHER = "rbxassetid://71941385598002"
+
+local function play3DAudio(assetId: string, position: Vector3, volume: number?, pitch: number?)
+	local holder = Instance.new("Part")
+	holder.Name = "SwordSFXHolder"
+	holder.Size = Vector3.new(0.2, 0.2, 0.2)
+	holder.Transparency = 1
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CastShadow = false
+	holder.CFrame = CFrame.new(position)
+	holder.Parent = workspace
+
+	local player = Instance.new("AudioPlayer")
+	player.Asset = assetId
+	player.Volume = volume or 0.9
+	player.PlaybackSpeed = pitch or 1.0
+	player.Looping = false
+	player.Parent = holder
+
+	local emitter = Instance.new("AudioEmitter")
+	emitter.Parent = holder
+
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = player
+	wire.TargetInstance = emitter
+	wire.Parent = holder
+
+	player:Play()
+	Debris:AddItem(holder, 2.5)
+end
+
+-- ==========================================
+-- RED CURVED M1 SLASH VFX (Matches each of the 4 M1 combo angles!)
+-- ==========================================
+local SLASH_ANGLES = {
+	[1] = math.rad(38),
+	[2] = math.rad(-10),
+	[3] = math.rad(-38),
+	[4] = math.rad(90),
+}
+
+local function spawnRedSlashArc(hitPos: Vector3, attackerCF: CFrame?, step: number)
+	local isFinisher = (step == 4)
+	local roll = SLASH_ANGLES[step] or math.rad(35)
+	local jitter = Vector3.new((math.random() - 0.5) * 0.45, (math.random() - 0.5) * 0.55, (math.random() - 0.5) * 0.25)
+
+	local lookDir = if attackerCF then attackerCF.LookVector else Vector3.new(0, 0, -1)
+	local flatLook = Vector3.new(lookDir.X, 0, lookDir.Z)
+	if flatLook.Magnitude < 0.01 then flatLook = Vector3.new(0, 0, -1) else flatLook = flatLook.Unit end
+
+	local baseCF = CFrame.lookAt(hitPos - flatLook * 0.85 + jitter, hitPos + flatLook * 2 + jitter)
+		* CFrame.Angles(0, 0, roll)
+
+	local SEGMENTS = 7
+	local ARC_RADIUS = if isFinisher then 2.55 else 2.15
+	local ARC_SPAN = math.rad(if isFinisher then 82 else 72)
+	local MAX_THICK = if isFinisher then 0.22 else 0.16
+	local LINGER_TIME = if isFinisher then 1.05 else 0.80
+
+	local slashFolder = Instance.new("Folder")
+	slashFolder.Name = "RedSlashMark"
+	slashFolder.Parent = workspace
+
+	for i = 1, SEGMENTS do
+		local t = (i - 0.5) / SEGMENTS
+		local centered = (t - 0.5) * 2
+		local taper = math.max(0.18, 1 - (centered * centered) * 0.85)
+
+		local theta = centered * (ARC_SPAN / 2)
+		local segLen = (ARC_RADIUS * ARC_SPAN / SEGMENTS) * 1.18
+		local thick = MAX_THICK * taper
+
+		local lx = math.sin(theta) * ARC_RADIUS
+		local lz = (1 - math.cos(theta)) * ARC_RADIUS * 0.85
+		local segCF = baseCF * CFrame.new(lx, 0, lz) * CFrame.Angles(0, -theta, 0)
+
+		local outer = Instance.new("Part")
+		outer.Name = "RedOuter_" .. i
+		outer.Size = Vector3.new(segLen, thick, 0.06)
+		outer.Color = Color3.fromRGB(255, 26, 42)
+		outer.Material = Enum.Material.Neon
+		outer.Anchored = true
+		outer.CanCollide = false
+		outer.CastShadow = false
+		outer.CFrame = segCF
+		outer.Parent = slashFolder
+
+		local core = Instance.new("Part")
+		core.Name = "WhiteCore_" .. i
+		core.Size = Vector3.new(segLen * 0.96, thick * 0.42, 0.08)
+		core.Color = Color3.fromRGB(255, 240, 244)
+		core.Material = Enum.Material.Neon
+		core.Anchored = true
+		core.CanCollide = false
+		core.CastShadow = false
+		core.CFrame = segCF
+		core.Parent = slashFolder
+
+		task.delay(0.14, function()
+			if not outer.Parent then return end
+			TweenService:Create(outer, TweenInfo.new(LINGER_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Size = Vector3.new(segLen * 1.05, 0.01, 0.02),
+				Transparency = 1,
+			}):Play()
+			TweenService:Create(core, TweenInfo.new(LINGER_TIME * 0.85, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Size = Vector3.new(segLen, 0.005, 0.02),
+				Transparency = 1,
+			}):Play()
+		end)
+	end
+
+	Debris:AddItem(slashFolder, LINGER_TIME + 0.25)
+
+	local starAnchor = Instance.new("Part")
+	starAnchor.Size = Vector3.new(0.1, 0.1, 0.1)
+	starAnchor.Transparency = 1
+	starAnchor.Anchored = true
+	starAnchor.CanCollide = false
+	starAnchor.CFrame = CFrame.new(hitPos - flatLook * 0.9 + jitter)
+	starAnchor.Parent = workspace
+
+	local starGui = Instance.new("BillboardGui")
+	starGui.Size = UDim2.new(if isFinisher then 4.2 else 2.8, 0, if isFinisher then 4.2 else 2.8, 0)
+	starGui.AlwaysOnTop = true
+	starGui.LightInfluence = 0
+	starGui.Parent = starAnchor
+
+	local function makeBeam(wScale: number, hScale: number, col: Color3)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.fromScale(wScale, hScale)
+		f.BackgroundColor3 = col
+		f.BorderSizePixel = 0
+		f.Parent = starGui
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(1, 0)
+		c.Parent = f
+		return f
+	end
+
+	makeBeam(1, 0.09, Color3.fromRGB(255, 255, 255))
+	makeBeam(0.09, 1, Color3.fromRGB(255, 255, 255))
+	makeBeam(0.32, 0.32, Color3.fromRGB(255, 210, 215))
+
+	TweenService:Create(starGui, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.new(0, 0, 0, 0),
+	}):Play()
+	Debris:AddItem(starAnchor, 0.22)
+
+	local sparkCount = if isFinisher then 10 else 6
+	for _ = 1, sparkCount do
+		local spark = Instance.new("Part")
+		spark.Name = "RedHitSpark"
+		spark.Size = Vector3.new(0.06, 0.06, 0.36 + math.random() * 0.28)
+		spark.Color = if math.random() > 0.3 then Color3.fromRGB(255, 42, 56) else Color3.fromRGB(255, 235, 238)
+		spark.Material = Enum.Material.Neon
+		spark.Anchored = true
+		spark.CanCollide = false
+		spark.CastShadow = false
+		local dir = Vector3.new((math.random() - 0.5) * 2, (math.random() - 0.3) * 1.6, (math.random() - 0.5) * 2).Unit
+		local p0 = hitPos - flatLook * 0.8 + jitter
+		spark.CFrame = CFrame.lookAt(p0, p0 + dir)
+		spark.Parent = workspace
+
+		local dist = (if isFinisher then 2.6 else 1.8) + math.random() * 1.4
+		TweenService:Create(spark, TweenInfo.new(0.28 + math.random() * 0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CFrame = CFrame.lookAt(p0 + dir * dist, p0 + dir * (dist + 1)),
+			Size = Vector3.new(0.02, 0.02, 0.05),
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(spark, 0.48)
+	end
+end
+
+local function spawnHitVFX(pos: Vector3, damage: number, step: number?, attackerCF: CFrame?)
+	local hitStep = step or 1
+	local isFinisher = (hitStep == 4)
+	spawnRedSlashArc(pos, attackerCF, hitStep)
+	play3DAudio(if isFinisher then SFX_FINISHER else SFX_HIT, pos, if isFinisher then 1.15 else 0.95, 0.94 + math.random() * 0.14)
 	local flash = Instance.new("Part")
 	flash.Name = "SAOHitFlash"
 	flash.Shape = Enum.PartType.Ball
@@ -459,14 +645,25 @@ attackAction.Pressed:Connect(function()
 	swordRemote:FireServer("Attack")
 end)
 
-swordRemote.OnClientEvent:Connect(function(eventType, arg1, arg2, arg3)
+swordRemote.OnClientEvent:Connect(function(eventType, arg1, arg2, arg3, arg4)
 	if eventType == "PlayDraw" then
 		playAnimForPlayer(arg1, "Draw")
+		local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if hrp then play3DAudio(SFX_SWING, hrp.Position, 0.65, 1.38) end
 	elseif eventType == "PlaySheath" then
 		playAnimForPlayer(arg1, "Sheath")
+		local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if hrp then play3DAudio(SFX_SWING_ALT, hrp.Position, 0.55, 1.28) end
 	elseif eventType == "PlaySwing" then
-		playAnimForPlayer(arg1, "Swing" .. tostring(arg2 or 1))
+		local s = arg2 or 1
+		playAnimForPlayer(arg1, "Swing" .. tostring(s))
+		local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if hrp then
+			local pitches = { 1.08, 0.98, 1.12, 0.84 }
+			local asset = if s % 2 == 0 then SFX_SWING_ALT else SFX_SWING
+			play3DAudio(asset, hrp.Position, if s == 4 then 1.05 else 0.85, pitches[s] or 1.0)
+		end
 	elseif eventType == "HitVFX" then
-		spawnHitVFX(arg1, arg2, arg3)
+		spawnHitVFX(arg1, arg2, arg3, arg4)
 	end
 end)

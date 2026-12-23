@@ -140,7 +140,7 @@ local function performHitbox(state: any, step: number)
 				targetHum:TakeDamage(dmg)
 
 				local hitPos = if targetRoot then targetRoot.Position else part.Position
-				swordRemote:FireAllClients("HitVFX", hitPos, dmg, step == 4)
+				swordRemote:FireAllClients("HitVFX", hitPos, dmg, step, hrp.CFrame)
 			end
 		end
 	end
