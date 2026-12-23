@@ -347,13 +347,11 @@ local SFX_DRAW     = "rbxassetid://5752235534"      -- Crisp metallic Sword Unsh
 local SFX_SHEATH   = "rbxassetid://76330370205277"  -- Smooth Sword Equip/Sheath slide
 local SFX_SWING    = "rbxassetid://134671877618939" -- Clean smooth sword swing whoosh (no noise)
 local SFX_HEAVY    = "rbxassetid://6241709963"      -- Heavy metallic sword swing (Hit 4 finisher)
-local SFX_HIT_1    = "rbxassetid://127083126906441" -- Punchy sword M1 hit 1
-local SFX_HIT_3    = "rbxassetid://96944301354568"  -- Punchy sword M1 hit 3 variation
-local SFX_FINISHER = "rbxassetid://113348440996081" -- Heavy cleave/slice finisher hit
+local SFX_HIT = "rbxassetid://127083126906441" -- Unified default M1 sword hit SFX
 
 task.spawn(function()
 	local preloadList: { Instance } = {}
-	for _, id in ipairs({ SFX_DRAW, SFX_SHEATH, SFX_SWING, SFX_HEAVY, SFX_HIT_1, SFX_HIT_3, SFX_FINISHER }) do
+	for _, id in ipairs({ SFX_DRAW, SFX_SHEATH, SFX_SWING, SFX_HEAVY, SFX_HIT }) do
 		local ap = Instance.new("AudioPlayer")
 		ap.Asset = id
 		table.insert(preloadList, ap)
@@ -544,8 +542,7 @@ local function spawnHitVFX(pos: Vector3, damage: number, step: number?, attacker
 	local hitStep = step or 1
 	local isFinisher = (hitStep == 4)
 	spawnRedSlashArc(pos, attackerCF, hitStep)
-	local hitSfx = if isFinisher then SFX_FINISHER elseif hitStep == 3 then SFX_HIT_3 else SFX_HIT_1
-	play3DAudio(hitSfx, pos, if isFinisher then 1.05 else 0.88, (if isFinisher then 0.98 else 1.02) + (math.random() - 0.5) * 0.06)
+	play3DAudio(SFX_HIT, pos, if isFinisher then 1.02 else 0.88, (if isFinisher then 0.94 else 1.00) + (math.random() - 0.5) * 0.04)
 	local flash = Instance.new("Part")
 	flash.Name = "SAOHitFlash"
 	flash.Shape = Enum.PartType.Ball
