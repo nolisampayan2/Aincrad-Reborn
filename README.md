@@ -14,6 +14,7 @@ An R6 Roblox experience inspired by Aincrad, featuring custom boss NPCs and equi
   - Slicked-back ash grey-brown hair with side strand and centered commander face
   - **LiberatorShield** (mounted on `Left Arm` with silver beveled rim and crimson cross)
   - **LiberatorSword** (vertical double-edged broadsword held in `Right Arm` with flared silver crossguard, crimson cross emblem, and pointed wedge tip)
+- `src/ServerScriptService/AttachSAOHealthBar.luau` — Attaches the Sword Art Online-style stepped HP bar (`SAOHealthBarGui`), `+` status badge, and reactive `SAOHealthBarController` (smooth right-to-left tweened drain with Green / Yellow / Red health thresholds) to `Red Commander`.
 
 ## Usage in Roblox Studio
 
