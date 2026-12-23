@@ -1,7 +1,9 @@
 --!strict
 -- SwordCombatClient.luau
--- Input Action System bindings ([E / 1] Draw/Sheath, [LMB] 4-Hit M1 Combo),
--- smooth procedural upper-body R6 & R15 animations, blade slash trail, and SAO hit VFX.
+-- Original Aincrad Reborn M1 combat client:
+-- Relaxed low-guard stance, steel tip-glint windup flashes, snappy exponential slash arcs,
+-- grounded follow-through holds for fluid 4-hit chaining, wide blade trails, and SAO hit VFX.
+-- Supports both R6 and R15 avatars via Roblox's Input Action System.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,8 +29,13 @@ local function easeOutCubic(t: number): number
 	return 1 - ((1 - t) ^ 3)
 end
 
+local function easeOutExpo(t: number): number
+	if t >= 1 then return 1 end
+	return 1 - (2 ^ (-9 * t))
+end
+
 local function easeOutBack(t: number): number
-	local c1 = 1.4
+	local c1 = 1.15
 	local c3 = c1 + 1
 	return 1 + c3 * ((t - 1) ^ 3) + c1 * ((t - 1) ^ 2)
 end
@@ -40,129 +47,135 @@ end
 local ZERO = CFrame.new()
 
 local READY_R6 = {
-	root = rad(4, 0, -14),
-	rArm = rad(-14, 12, 26),
-	lArm = rad(10, -8, -18),
-	neck = rad(-3, 0, 14),
+	root = rad(2, 0, -10),
+	rArm = rad(-26, 14, -12),
+	lArm = rad(6, -6, -8),
+	neck = rad(-2, 0, 10),
 }
 
 local ANIMS_R6: { [string]: any } = {
 	Draw = {
-		duration = 0.42, trailStart = 0.16, trailEnd = 0.34,
+		duration = 0.44, trailStart = 0.16, trailEnd = 0.34, glintAt = 0.24,
 		keys = {
 			{ t = 0.00, ease = easeOutCubic,   root = ZERO,          rArm = ZERO,               lArm = ZERO,             neck = ZERO },
-			{ t = 0.16, ease = easeInOutCubic, root = rad(6,0,-24),  rArm = rad(-26,-32,162),   lArm = rad(12,0,-28),    neck = rad(-4,0,20) },
-			{ t = 0.28, ease = easeOutCubic,   root = rad(-4,0,16),  rArm = rad(-34,24,96),     lArm = rad(16,-12,-32),  neck = rad(2,0,-12) },
-			{ t = 0.42, ease = easeOutCubic,   root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
+			{ t = 0.16, ease = easeInOutCubic, root = rad(6,0,-24),  rArm = rad(-26,-32,162),   lArm = rad(12,0,-26),    neck = rad(-4,0,20) },
+			{ t = 0.28, ease = easeOutCubic,   root = rad(-4,0,14),  rArm = rad(-34,20,88),     lArm = rad(14,-10,-28),  neck = rad(2,0,-10) },
+			{ t = 0.44, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
 		},
 	},
 	Sheath = {
-		duration = 0.40, trailStart = 99, trailEnd = 99,
+		duration = 0.42, trailStart = 99, trailEnd = 99, glintAt = nil,
 		keys = {
 			{ t = 0.00, ease = easeOutCubic,   root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
 			{ t = 0.18, ease = easeInOutCubic, root = rad(6,0,-22),  rArm = rad(-24,-30,164),   lArm = rad(10,0,-20),    neck = rad(-4,0,18) },
-			{ t = 0.40, ease = easeOutCubic,   root = ZERO,          rArm = ZERO,               lArm = ZERO,             neck = ZERO },
+			{ t = 0.42, ease = easeOutCubic,   root = ZERO,          rArm = ZERO,               lArm = ZERO,             neck = ZERO },
 		},
 	},
 	Swing1 = {
-		duration = 0.38, trailStart = 0.08, trailEnd = 0.23,
+		duration = 0.48, trailStart = 0.09, trailEnd = 0.22, glintAt = 0.07,
 		keys = {
 			{ t = 0.00, ease = easeOutCubic,   root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
-			{ t = 0.08, ease = easeOutCubic,   root = rad(-6,0,-34), rArm = rad(-46,-24,108),   lArm = rad(18,0,-40),    neck = rad(4,0,28) },
-			{ t = 0.20, ease = easeOutBack,    root = rad(10,0,40),  rArm = rad(34,48,42),      lArm = rad(12,16,26),    neck = rad(-6,0,-32) },
-			{ t = 0.38, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
+			{ t = 0.09, ease = easeOutCubic,   root = rad(-8,0,-32), rArm = rad(-48,-22,124),   lArm = rad(16,0,-36),    neck = rad(4,0,28) },
+			{ t = 0.19, ease = easeOutExpo,    root = rad(12,0,42),  rArm = rad(38,52,22),      lArm = rad(14,18,28),    neck = rad(-6,0,-36) },
+			{ t = 0.30, ease = easeOutCubic,   root = rad(10,0,38),  rArm = rad(36,48,24),      lArm = rad(12,16,24),    neck = rad(-5,0,-32) },
+			{ t = 0.48, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
 		},
 	},
 	Swing2 = {
-		duration = 0.38, trailStart = 0.08, trailEnd = 0.23,
+		duration = 0.48, trailStart = 0.08, trailEnd = 0.21, glintAt = nil,
 		keys = {
-			{ t = 0.00, ease = easeOutCubic,   root = rad(10,0,36),  rArm = rad(32,46,48),      lArm = rad(12,14,24),    neck = rad(-4,0,-28) },
-			{ t = 0.08, ease = easeOutCubic,   root = rad(6,0,48),   rArm = rad(42,62,76),      lArm = rad(16,20,32),    neck = rad(-4,0,-36) },
-			{ t = 0.20, ease = easeOutBack,    root = rad(6,0,-42),  rArm = rad(-56,-18,86),    lArm = rad(20,-14,-46),  neck = rad(-4,0,34) },
-			{ t = 0.38, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
+			{ t = 0.00, ease = easeOutCubic,   root = rad(10,0,38),  rArm = rad(36,48,26),      lArm = rad(12,16,24),    neck = rad(-5,0,-32) },
+			{ t = 0.08, ease = easeOutCubic,   root = rad(6,0,50),   rArm = rad(46,66,72),      lArm = rad(16,22,34),    neck = rad(-4,0,-40) },
+			{ t = 0.19, ease = easeOutExpo,    root = rad(6,0,-44),  rArm = rad(-58,-18,74),    lArm = rad(20,-16,-44),  neck = rad(-4,0,36) },
+			{ t = 0.30, ease = easeOutCubic,   root = rad(5,0,-40),  rArm = rad(-54,-16,68),    lArm = rad(18,-14,-40),  neck = rad(-3,0,32) },
+			{ t = 0.48, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
 		},
 	},
 	Swing3 = {
-		duration = 0.40, trailStart = 0.09, trailEnd = 0.24,
+		duration = 0.50, trailStart = 0.10, trailEnd = 0.23, glintAt = 0.08,
 		keys = {
-			{ t = 0.00, ease = easeOutCubic,   root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
-			{ t = 0.09, ease = easeOutCubic,   root = rad(14,0,-32), rArm = rad(-18,-16,-24),   lArm = rad(12,0,-34),    neck = rad(-8,0,26) },
-			{ t = 0.22, ease = easeOutBack,    root = rad(-10,0,34), rArm = rad(22,36,144),     lArm = rad(18,12,24),    neck = rad(8,0,-26) },
-			{ t = 0.40, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
+			{ t = 0.00, ease = easeOutCubic,   root = rad(5,0,-38),  rArm = rad(-50,-16,58),    lArm = rad(16,-12,-36),  neck = rad(-3,0,30) },
+			{ t = 0.10, ease = easeOutCubic,   root = rad(14,0,-36), rArm = rad(-22,-18,-28),   lArm = rad(12,0,-32),    neck = rad(-8,0,30) },
+			{ t = 0.21, ease = easeOutExpo,    root = rad(-12,0,38), rArm = rad(28,42,148),     lArm = rad(18,14,26),    neck = rad(8,0,-30) },
+			{ t = 0.32, ease = easeOutCubic,   root = rad(-10,0,34), rArm = rad(24,38,142),     lArm = rad(16,12,24),    neck = rad(6,0,-26) },
+			{ t = 0.50, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
 		},
 	},
 	Swing4 = {
-		duration = 0.54, trailStart = 0.14, trailEnd = 0.31,
+		duration = 0.64, trailStart = 0.16, trailEnd = 0.30, glintAt = 0.12,
 		keys = {
-			{ t = 0.00, ease = easeOutCubic,   root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
-			{ t = 0.14, ease = easeInOutCubic, root = rad(-14,0,-16),rArm = rad(-16,10,174),    lArm = rad(-10,-14,-125),neck = rad(10,0,12) },
-			{ t = 0.28, ease = easeOutBack,    root = rad(22,0,28),  rArm = rad(18,22,16),      lArm = rad(16,12,38),    neck = rad(-14,0,-20) },
-			{ t = 0.36, ease = easeOutCubic,   root = rad(18,0,24),  rArm = rad(16,20,20),      lArm = rad(14,10,34),    neck = rad(-10,0,-18) },
-			{ t = 0.54, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
+			{ t = 0.00, ease = easeOutCubic,   root = rad(-8,0,28),  rArm = rad(20,32,134),     lArm = rad(14,10,20),    neck = rad(5,0,-22) },
+			{ t = 0.15, ease = easeInOutCubic, root = rad(-16,0,-14),rArm = rad(-14,8,176),     lArm = rad(-8,-12,-120), neck = rad(10,0,10) },
+			{ t = 0.26, ease = easeOutBack,    root = rad(24,0,26),  rArm = rad(16,18,4),       lArm = rad(18,14,42),    neck = rad(-14,0,-20) },
+			{ t = 0.42, ease = easeOutCubic,   root = rad(20,0,22),  rArm = rad(14,16,8),       lArm = rad(16,12,36),    neck = rad(-10,0,-16) },
+			{ t = 0.64, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
 		},
 	},
 }
 
 local READY_R15 = {
-	root = rad(-4, -14, 0),
-	rArm = rad(28, -12, 16),
-	lArm = rad(18, 10, -12),
-	neck = rad(3, 14, 0),
+	root = rad(-2, -10, 0),
+	rArm = rad(-10, -14, 26),
+	lArm = rad(8, 6, -8),
+	neck = rad(2, 10, 0),
 }
 
 local ANIMS_R15: { [string]: any } = {
 	Draw = {
-		duration = 0.42, trailStart = 0.16, trailEnd = 0.34,
+		duration = 0.44, trailStart = 0.16, trailEnd = 0.34, glintAt = 0.24,
 		keys = {
 			{ t = 0.00, ease = easeOutCubic,   root = ZERO,           rArm = ZERO,              lArm = ZERO,            neck = ZERO },
 			{ t = 0.16, ease = easeInOutCubic, root = rad(-6,-22,0),  rArm = rad(158,28,22),    lArm = rad(24,0,-14),   neck = rad(4,20,0) },
-			{ t = 0.28, ease = easeOutCubic,   root = rad(4,16,0),    rArm = rad(92,-24,34),    lArm = rad(28,12,-18),  neck = rad(-2,-12,0) },
-			{ t = 0.42, ease = easeOutCubic,   root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
+			{ t = 0.28, ease = easeOutCubic,   root = rad(4,14,0),    rArm = rad(86,-20,34),    lArm = rad(26,10,-16),  neck = rad(-2,-10,0) },
+			{ t = 0.44, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
 		},
 	},
 	Sheath = {
-		duration = 0.40, trailStart = 99, trailEnd = 99,
+		duration = 0.42, trailStart = 99, trailEnd = 99, glintAt = nil,
 		keys = {
 			{ t = 0.00, ease = easeOutCubic,   root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
 			{ t = 0.18, ease = easeInOutCubic, root = rad(-6,-20,0),  rArm = rad(162,28,20),    lArm = rad(18,0,-12),   neck = rad(4,18,0) },
-			{ t = 0.40, ease = easeOutCubic,   root = ZERO,           rArm = ZERO,              lArm = ZERO,            neck = ZERO },
+			{ t = 0.42, ease = easeOutCubic,   root = ZERO,           rArm = ZERO,              lArm = ZERO,            neck = ZERO },
 		},
 	},
 	Swing1 = {
-		duration = 0.38, trailStart = 0.08, trailEnd = 0.23,
+		duration = 0.48, trailStart = 0.09, trailEnd = 0.22, glintAt = 0.07,
 		keys = {
 			{ t = 0.00, ease = easeOutCubic,   root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
-			{ t = 0.08, ease = easeOutCubic,   root = rad(6,-32,0),   rArm = rad(112,24,44),    lArm = rad(36,0,-18),   neck = rad(-4,28,0) },
-			{ t = 0.20, ease = easeOutBack,    root = rad(-10,38,0),  rArm = rad(44,-48,-32),   lArm = rad(-22,-14,-12),neck = rad(6,-30,0) },
-			{ t = 0.38, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
+			{ t = 0.09, ease = easeOutCubic,   root = rad(8,-30,0),   rArm = rad(124,22,46),    lArm = rad(34,0,-16),   neck = rad(-4,26,0) },
+			{ t = 0.19, ease = easeOutExpo,    root = rad(-12,40,0),  rArm = rad(24,-52,-36),   lArm = rad(-24,-16,-14),neck = rad(6,-34,0) },
+			{ t = 0.30, ease = easeOutCubic,   root = rad(-10,36,0),  rArm = rad(26,-48,-34),   lArm = rad(-20,-14,-12),neck = rad(5,-30,0) },
+			{ t = 0.48, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
 		},
 	},
 	Swing2 = {
-		duration = 0.38, trailStart = 0.08, trailEnd = 0.23,
+		duration = 0.48, trailStart = 0.08, trailEnd = 0.21, glintAt = nil,
 		keys = {
-			{ t = 0.00, ease = easeOutCubic,   root = rad(-10,34,0),  rArm = rad(48,-46,-30),   lArm = rad(-20,-12,-12),neck = rad(4,-26,0) },
-			{ t = 0.08, ease = easeOutCubic,   root = rad(-6,46,0),   rArm = rad(76,-58,-38),   lArm = rad(-28,-16,-16),neck = rad(4,-34,0) },
-			{ t = 0.20, ease = easeOutBack,    root = rad(-6,-40,0),  rArm = rad(88,18,54),     lArm = rad(42,14,-20),  neck = rad(4,32,0) },
-			{ t = 0.38, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
+			{ t = 0.00, ease = easeOutCubic,   root = rad(-10,36,0),  rArm = rad(26,-48,-34),   lArm = rad(-20,-14,-12),neck = rad(5,-30,0) },
+			{ t = 0.08, ease = easeOutCubic,   root = rad(-6,48,0),   rArm = rad(72,-62,-42),   lArm = rad(-30,-18,-16),neck = rad(4,-38,0) },
+			{ t = 0.19, ease = easeOutExpo,    root = rad(-6,-42,0),  rArm = rad(74,18,56),     lArm = rad(42,16,-20),  neck = rad(4,34,0) },
+			{ t = 0.30, ease = easeOutCubic,   root = rad(-5,-38,0),  rArm = rad(68,16,52),     lArm = rad(38,14,-18),  neck = rad(3,30,0) },
+			{ t = 0.48, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
 		},
 	},
 	Swing3 = {
-		duration = 0.40, trailStart = 0.09, trailEnd = 0.24,
+		duration = 0.50, trailStart = 0.10, trailEnd = 0.23, glintAt = 0.08,
 		keys = {
-			{ t = 0.00, ease = easeOutCubic,   root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
-			{ t = 0.09, ease = easeOutCubic,   root = rad(-14,-30,0), rArm = rad(-24,18,18),    lArm = rad(30,0,-14),   neck = rad(8,24,0) },
-			{ t = 0.22, ease = easeOutBack,    root = rad(10,32,0),   rArm = rad(142,-34,-20),  lArm = rad(-20,-12,-16),neck = rad(-8,-24,0) },
-			{ t = 0.40, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
+			{ t = 0.00, ease = easeOutCubic,   root = rad(-5,-36,0),  rArm = rad(58,16,48),     lArm = rad(34,12,-16),  neck = rad(3,28,0) },
+			{ t = 0.10, ease = easeOutCubic,   root = rad(-14,-34,0), rArm = rad(-28,18,22),    lArm = rad(30,0,-14),   neck = rad(8,28,0) },
+			{ t = 0.21, ease = easeOutExpo,    root = rad(12,36,0),   rArm = rad(146,-40,-24),  lArm = rad(-22,-14,-16),neck = rad(-8,-28,0) },
+			{ t = 0.32, ease = easeOutCubic,   root = rad(10,32,0),   rArm = rad(140,-36,-22),  lArm = rad(-20,-12,-14),neck = rad(-6,-24,0) },
+			{ t = 0.50, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
 		},
 	},
 	Swing4 = {
-		duration = 0.54, trailStart = 0.14, trailEnd = 0.31,
+		duration = 0.64, trailStart = 0.16, trailEnd = 0.30, glintAt = 0.12,
 		keys = {
-			{ t = 0.00, ease = easeOutCubic,   root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
-			{ t = 0.14, ease = easeInOutCubic, root = rad(14,-14,0),  rArm = rad(172,-10,16),   lArm = rad(120,14,10),  neck = rad(-10,12,0) },
-			{ t = 0.28, ease = easeOutBack,    root = rad(-20,26,0),  rArm = rad(18,-22,-18),   lArm = rad(-34,-12,-16),neck = rad(12,-20,0) },
-			{ t = 0.36, ease = easeOutCubic,   root = rad(-16,22,0),  rArm = rad(22,-18,-14),   lArm = rad(-30,-10,-14),neck = rad(10,-16,0) },
-			{ t = 0.54, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
+			{ t = 0.00, ease = easeOutCubic,   root = rad(8,26,0),    rArm = rad(132,-30,-18),  lArm = rad(-18,-10,-12),neck = rad(-5,-20,0) },
+			{ t = 0.15, ease = easeInOutCubic, root = rad(16,-14,0),  rArm = rad(174,-8,14),    lArm = rad(118,12,8),   neck = rad(-10,10,0) },
+			{ t = 0.26, ease = easeOutBack,    root = rad(-22,24,0),  rArm = rad(6,-18,-16),    lArm = rad(-38,-14,-18),neck = rad(12,-18,0) },
+			{ t = 0.42, ease = easeOutCubic,   root = rad(-18,20,0),  rArm = rad(10,-16,-14),   lArm = rad(-32,-12,-16),neck = rad(10,-14,0) },
+			{ t = 0.64, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
 		},
 	},
 }
@@ -198,6 +211,31 @@ local function setSwordTrail(character: Model, enabled: boolean)
 	local blade = sword and sword:FindFirstChild("BladeCore")
 	local trail = blade and blade:FindFirstChild("SlashTrail") :: Trail?
 	if trail then trail.Enabled = enabled end
+end
+
+local function triggerTipGlint(character: Model)
+	local sword = character:FindFirstChild("PlayerIronSword")
+	local blade = sword and sword:FindFirstChild("BladeCore")
+	local att = blade and blade:FindFirstChild("TipGlintAttachment")
+	local gui = att and att:FindFirstChild("TipGlintGui") :: BillboardGui?
+	if not gui then return end
+
+	gui.Enabled = true
+	gui.Size = UDim2.new(0.2, 0, 0.2, 0)
+
+	local grow = TweenService:Create(gui, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.new(1.55, 0, 1.55, 0),
+	})
+	local shrink = TweenService:Create(gui, TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Size = UDim2.new(0, 0, 0, 0),
+	})
+	grow:Play()
+	grow.Completed:Once(function()
+		shrink:Play()
+		shrink.Completed:Once(function()
+			gui.Enabled = false
+		end)
+	end)
 end
 
 local function getRigJoints(char: Model)
@@ -239,7 +277,7 @@ local function playAnimForPlayer(targetPlayer: Player?, animName: string)
 	local anim = lib[animName]
 	if not anim then return end
 
-	activeAnims[char] = { anim = anim, name = animName, elapsed = 0 }
+	activeAnims[char] = { anim = anim, name = animName, elapsed = 0, glintFired = false }
 end
 
 RunService.Stepped:Connect(function(_, dt)
@@ -260,13 +298,18 @@ RunService.Stepped:Connect(function(_, dt)
 			local anim = track.anim
 			local rCF, raCF, laCF, nCF = sampleAnim(anim, track.elapsed)
 
+			if anim.glintAt and not track.glintFired and track.elapsed >= anim.glintAt then
+				track.glintFired = true
+				triggerTipGlint(char)
+			end
+
 			local trailOn = (track.elapsed >= anim.trailStart and track.elapsed <= anim.trailEnd)
 			setSwordTrail(char, trailOn)
 
-			joints.root.Transform = joints.root.Transform:Lerp(rCF, 0.92)
+			joints.root.Transform = joints.root.Transform:Lerp(rCF, 0.94)
 			joints.rArm.Transform = raCF
-			joints.lArm.Transform = joints.lArm.Transform:Lerp(laCF, 0.78)
-			joints.neck.Transform = joints.neck.Transform:Lerp(nCF, 0.80)
+			joints.lArm.Transform = joints.lArm.Transform:Lerp(laCF, 0.80)
+			joints.neck.Transform = joints.neck.Transform:Lerp(nCF, 0.85)
 
 			if track.elapsed >= anim.duration then
 				setSwordTrail(char, false)
@@ -281,10 +324,10 @@ RunService.Stepped:Connect(function(_, dt)
 
 			if w > 0.01 then
 				local ready = if joints.isR6 then READY_R6 else READY_R15
-				local sway = math.sin(breathTime * 2.3) * 2.2
-				local rIdle  = ready.root * (if joints.isR6 then rad(sway * 0.35, 0, 0) else rad(-sway * 0.35, 0, 0))
+				local sway = math.sin(breathTime * 2.1) * 1.8
+				local rIdle  = ready.root * (if joints.isR6 then rad(sway * 0.3, 0, 0) else rad(-sway * 0.3, 0, 0))
 				local raIdle = ready.rArm * (if joints.isR6 then rad(0, 0, sway) else rad(sway, 0, 0))
-				local laIdle = ready.lArm * (if joints.isR6 then rad(0, 0, -sway * 0.6) else rad(-sway * 0.6, 0, 0))
+				local laIdle = ready.lArm * (if joints.isR6 then rad(0, 0, -sway * 0.5) else rad(-sway * 0.5, 0, 0))
 
 				joints.root.Transform = joints.root.Transform:Lerp(rIdle, w * 0.65)
 				joints.rArm.Transform = joints.rArm.Transform:Lerp(raIdle, w * 0.92)
