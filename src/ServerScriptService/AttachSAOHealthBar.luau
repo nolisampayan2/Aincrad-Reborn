@@ -308,7 +308,7 @@ RunService.Heartbeat:Connect(function(dt)
 	displayedRatio += (targetRatio - displayedRatio) * math.min(dt * 10, 1)
 
 	local barColor = COLOR_GREEN
-	if displayedRatio <= 0.20 then
+	if displayedRatio < 0.30 then
 		barColor = COLOR_RED
 	elseif displayedRatio <= 0.50 then
 		barColor = COLOR_YELLOW

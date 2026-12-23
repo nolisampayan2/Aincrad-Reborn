@@ -328,28 +328,37 @@ local shieldRoot = addPart(
 	CFrame.new(-0.88, -0.35, -0.68) * CFrame.Angles(0, math.rad(26), math.rad(4)),
 	Enum.Material.Metal
 )
+shieldRoot.Transparency = 1
 shieldModel.PrimaryPart = shieldRoot
 
-local function sPart(name: string, size: Vector3, color: Color3, offsetCF: CFrame, material: Enum.Material?)
-	return addPart(shieldModel, shieldRoot, name, size, color, offsetCF, material)
+local function sPart(name: string, size: Vector3, color: Color3, offsetCF: CFrame, material: Enum.Material?, className: string?)
+	return addPart(shieldModel, shieldRoot, name, size, color, offsetCF, material, nil, className)
 end
 
 sPart("StrapUpper",     Vector3.new(0.70, 0.14, 0.42), COL_DARK,      CFrame.new(0.24, 0.35, 0.24))
 sPart("StrapLower",     Vector3.new(0.70, 0.14, 0.42), COL_DARK,      CFrame.new(0.24, -0.25, 0.24))
-sPart("RimBodyUpper",   Vector3.new(2.12, 1.55, 0.14), COL_SILVER,    CFrame.new(0, 1.05, 0.02), Enum.Material.Metal)
-sPart("RimBodyLower",   Vector3.new(1.80, 1.35, 0.14), COL_SILVER,    CFrame.new(0, -0.35, 0.02), Enum.Material.Metal)
-sPart("RimCrown",       Vector3.new(1.48, 1.48, 0.14), COL_SILVER,    CFrame.new(0, 1.58, 0.02) * CFrame.Angles(0, 0, math.rad(45)), Enum.Material.Metal)
-sPart("RimTip",         Vector3.new(1.28, 1.28, 0.14), COL_SILVER,    CFrame.new(0, -1.02, 0.02) * CFrame.Angles(0, 0, math.rad(45)), Enum.Material.Metal)
-sPart("FaceBodyUpper",  Vector3.new(1.88, 1.45, 0.14), COL_WHITE,     CFrame.new(0, 1.05, -0.03), Enum.Material.SmoothPlastic)
-sPart("FaceBodyLower",  Vector3.new(1.56, 1.28, 0.14), COL_WHITE,     CFrame.new(0, -0.35, -0.03), Enum.Material.SmoothPlastic)
-sPart("FaceCrown",      Vector3.new(1.28, 1.28, 0.14), COL_WHITE,     CFrame.new(0, 1.54, -0.03) * CFrame.Angles(0, 0, math.rad(45)), Enum.Material.SmoothPlastic)
-sPart("FaceTip",        Vector3.new(1.06, 1.06, 0.14), COL_TIP_SHADE, CFrame.new(0, -0.98, -0.03) * CFrame.Angles(0, 0, math.rad(45)), Enum.Material.Metal)
-sPart("CrossVert",      Vector3.new(0.32, 2.75, 0.08), COL_RED,       CFrame.new(0, 0.25, -0.10))
-sPart("CrossVertTop",   Vector3.new(0.46, 0.26, 0.08), COL_RED,       CFrame.new(0, 1.58, -0.10))
-sPart("CrossVertBot",   Vector3.new(0.24, 0.24, 0.08), COL_RED,       CFrame.new(0, -1.12, -0.10) * CFrame.Angles(0, 0, math.rad(45)))
-sPart("CrossHoriz",     Vector3.new(1.38, 0.30, 0.08), COL_RED,       CFrame.new(0, 0.88, -0.10))
-sPart("CrossHorizCapL", Vector3.new(0.18, 0.44, 0.08), COL_RED,       CFrame.new(-0.68, 0.88, -0.10))
-sPart("CrossHorizCapR", Vector3.new(0.18, 0.44, 0.08), COL_RED,       CFrame.new(0.68, 0.88, -0.10))
+-- Outer Silver Rim (Z = +0.05, thickness 0.12)
+sPart("RimCrownL",      Vector3.new(0.12, 0.62, 1.06), COL_SILVER,    CFrame.new(-0.53, 2.09, 0.05) * CFrame.Angles(0, math.rad(90), 0), Enum.Material.Metal, "WedgePart")
+sPart("RimCrownR",      Vector3.new(0.12, 0.62, 1.06), COL_SILVER,    CFrame.new(0.53, 2.09, 0.05) * CFrame.Angles(0, math.rad(-90), 0), Enum.Material.Metal, "WedgePart")
+sPart("RimBodyUpper",   Vector3.new(2.12, 1.50, 0.12), COL_SILVER,    CFrame.new(0, 1.03, 0.05), Enum.Material.Metal)
+sPart("RimBodyLower",   Vector3.new(1.88, 1.20, 0.12), COL_SILVER,    CFrame.new(0, -0.32, 0.05), Enum.Material.Metal)
+sPart("RimTipL",        Vector3.new(0.12, 0.92, 0.94), COL_SILVER,    CFrame.new(-0.47, -1.38, 0.05) * CFrame.Angles(0, math.rad(90), math.pi), Enum.Material.Metal, "WedgePart")
+sPart("RimTipR",        Vector3.new(0.12, 0.92, 0.94), COL_SILVER,    CFrame.new(0.47, -1.38, 0.05) * CFrame.Angles(0, math.rad(-90), math.pi), Enum.Material.Metal, "WedgePart")
+-- Inner White Face (Z = -0.02, thickness 0.08, zero coplanar overlap)
+sPart("FaceCrownL",     Vector3.new(0.08, 0.52, 0.94), COL_WHITE,     CFrame.new(-0.47, 1.98, -0.02) * CFrame.Angles(0, math.rad(90), 0), Enum.Material.SmoothPlastic, "WedgePart")
+sPart("FaceCrownR",     Vector3.new(0.08, 0.52, 0.94), COL_WHITE,     CFrame.new(0.47, 1.98, -0.02) * CFrame.Angles(0, math.rad(-90), 0), Enum.Material.SmoothPlastic, "WedgePart")
+sPart("FaceBodyUpper",  Vector3.new(1.88, 1.44, 0.08), COL_WHITE,     CFrame.new(0, 1.00, -0.02))
+sPart("FaceBodyLower",  Vector3.new(1.66, 1.16, 0.08), COL_WHITE,     CFrame.new(0, -0.30, -0.02))
+sPart("FaceTipL",       Vector3.new(0.08, 0.78, 0.83), COL_TIP_SHADE, CFrame.new(-0.415, -1.27, -0.02) * CFrame.Angles(0, math.rad(90), math.pi), Enum.Material.SmoothPlastic, "WedgePart")
+sPart("FaceTipR",       Vector3.new(0.08, 0.78, 0.83), COL_TIP_SHADE, CFrame.new(0.415, -1.27, -0.02) * CFrame.Angles(0, math.rad(-90), math.pi), Enum.Material.SmoothPlastic, "WedgePart")
+-- Bold Crimson Cross (Z = -0.08 / -0.085)
+sPart("CrossVert",      Vector3.new(0.30, 2.58, 0.05), COL_RED,       CFrame.new(0, 0.28, -0.08))
+sPart("CrossVertTop",   Vector3.new(0.44, 0.24, 0.05), COL_RED,       CFrame.new(0, 1.56, -0.08))
+sPart("CrossTipL",      Vector3.new(0.05, 0.26, 0.15), COL_RED,       CFrame.new(-0.075, -1.14, -0.08) * CFrame.Angles(0, math.rad(90), math.pi), Enum.Material.SmoothPlastic, "WedgePart")
+sPart("CrossTipR",      Vector3.new(0.05, 0.26, 0.15), COL_RED,       CFrame.new(0.075, -1.14, -0.08) * CFrame.Angles(0, math.rad(-90), math.pi), Enum.Material.SmoothPlastic, "WedgePart")
+sPart("CrossHoriz",     Vector3.new(1.36, 0.28, 0.05), COL_RED,       CFrame.new(0, 0.88, -0.085))
+sPart("CrossHorizCapL", Vector3.new(0.18, 0.42, 0.05), COL_RED,       CFrame.new(-0.67, 0.88, -0.085))
+sPart("CrossHorizCapR", Vector3.new(0.18, 0.42, 0.05), COL_RED,       CFrame.new(0.67, 0.88, -0.085))
 
 -- ==========================================
 -- 8. LIBERATOR SWORD (Vertical Broadsword held in Right Arm)
