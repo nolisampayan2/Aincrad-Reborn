@@ -341,10 +341,29 @@ end)
 -- ==========================================
 -- ROBLOX AUDIO API (AudioPlayer + Wire + AudioEmitter)
 -- ==========================================
-local SFX_SWING = "rbxassetid://5789211405"
-local SFX_SWING_ALT = "rbxassetid://128069607726183"
-local SFX_HIT = "rbxassetid://106888836265705"
-local SFX_FINISHER = "rbxassetid://71941385598002"
+local ContentProvider = game:GetService("ContentProvider")
+
+local SFX_DRAW     = "rbxassetid://5752235534"      -- Crisp metallic Sword Unsheathe
+local SFX_SHEATH   = "rbxassetid://76330370205277"  -- Smooth Sword Equip/Sheath slide
+local SFX_SWING    = "rbxassetid://134671877618939" -- Clean smooth sword swing whoosh (no noise)
+local SFX_HEAVY    = "rbxassetid://6241709963"      -- Heavy metallic sword swing (Hit 4 finisher)
+local SFX_HIT      = "rbxassetid://87790001103601"  -- Crisp fast blade slash impact
+local SFX_FINISHER = "rbxassetid://83628892728395"  -- Deeper heavy blade slash finisher
+
+task.spawn(function()
+	local preloadList: { Instance } = {}
+	for _, id in ipairs({ SFX_DRAW, SFX_SHEATH, SFX_SWING, SFX_HEAVY, SFX_HIT, SFX_FINISHER }) do
+		local ap = Instance.new("AudioPlayer")
+		ap.Asset = id
+		table.insert(preloadList, ap)
+	end
+	pcall(function()
+		ContentProvider:PreloadAsync(preloadList)
+	end)
+	for _, ap in ipairs(preloadList) do
+		ap:Destroy()
+	end
+end)
 
 local function play3DAudio(assetId: string, position: Vector3, volume: number?, pitch: number?)
 	local holder = Instance.new("Part")
@@ -524,7 +543,7 @@ local function spawnHitVFX(pos: Vector3, damage: number, step: number?, attacker
 	local hitStep = step or 1
 	local isFinisher = (hitStep == 4)
 	spawnRedSlashArc(pos, attackerCF, hitStep)
-	play3DAudio(if isFinisher then SFX_FINISHER else SFX_HIT, pos, if isFinisher then 1.15 else 0.95, 0.94 + math.random() * 0.14)
+	play3DAudio(if isFinisher then SFX_FINISHER else SFX_HIT, pos, if isFinisher then 1.0 else 0.85, (if isFinisher then 0.92 else 0.98) + (math.random() - 0.5) * 0.08)
 	local flash = Instance.new("Part")
 	flash.Name = "SAOHitFlash"
 	flash.Shape = Enum.PartType.Ball
@@ -648,21 +667,28 @@ end)
 swordRemote.OnClientEvent:Connect(function(eventType, arg1, arg2, arg3, arg4)
 	if eventType == "PlayDraw" then
 		playAnimForPlayer(arg1, "Draw")
-		local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if hrp then play3DAudio(SFX_SWING, hrp.Position, 0.65, 1.38) end
+		task.delay(0.10, function()
+			local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if hrp then play3DAudio(SFX_DRAW, hrp.Position, 0.72, 1.04) end
+		end)
 	elseif eventType == "PlaySheath" then
 		playAnimForPlayer(arg1, "Sheath")
-		local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if hrp then play3DAudio(SFX_SWING_ALT, hrp.Position, 0.55, 1.28) end
+		task.delay(0.12, function()
+			local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if hrp then play3DAudio(SFX_SHEATH, hrp.Position, 0.62, 0.92) end
+		end)
 	elseif eventType == "PlaySwing" then
 		local s = arg2 or 1
 		playAnimForPlayer(arg1, "Swing" .. tostring(s))
-		local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if hrp then
-			local pitches = { 1.08, 0.98, 1.12, 0.84 }
-			local asset = if s % 2 == 0 then SFX_SWING_ALT else SFX_SWING
-			play3DAudio(asset, hrp.Position, if s == 4 then 1.05 else 0.85, pitches[s] or 1.0)
-		end
+		local delayTime = if s == 4 then 0.12 else 0.06
+		task.delay(delayTime, function()
+			local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if hrp then
+				local pitches = { 1.04, 0.97, 1.08, 0.92 }
+				local asset = if s == 4 then SFX_HEAVY else SFX_SWING
+				play3DAudio(asset, hrp.Position, if s == 4 then 0.92 else 0.78, pitches[s] or 1.0)
+			end
+		end)
 	elseif eventType == "HitVFX" then
 		spawnHitVFX(arg1, arg2, arg3, arg4)
 	end
