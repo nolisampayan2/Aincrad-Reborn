@@ -98,6 +98,7 @@ local function setupCharacter(player: Player, character: Model)
 		comboStep = 0,
 		lastSwingTime = 0,
 		nextAllowedSwing = 0,
+		nextSkillZ = 0,
 	}
 end
 
@@ -202,6 +203,53 @@ swordRemote.OnServerEvent:Connect(function(player, action)
 
 		task.delay(HIT_DELAY[step] or 0.11, function()
 			performHitbox(state, step)
+		end)
+
+	elseif action == "SkillZ" then
+		-- SAO "Vertical" Overhead Blue Charge Slash
+		if not state.equipped or state.busy or now < state.nextSkillZ then return end
+		state.busy = true
+		state.nextSkillZ = now + 5.0
+		state.nextAllowedSwing = now + 1.55
+		state.character:SetAttribute("IsBusy", true)
+
+		swordRemote:FireAllClients("PlaySkillZ", player, 5.0)
+
+		task.delay(1.08, function()
+			local char = state.character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not hrp or state.humanoid.Health <= 0 then return end
+
+			local boxSize = Vector3.new(5.5, 6.8, 7.8)
+			local boxCF = hrp.CFrame * CFrame.new(0, 0.2, -3.8)
+
+			local params = OverlapParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = { char }
+
+			local parts = Workspace:GetPartBoundsInBox(boxCF, boxSize, params)
+			local hitHumanoids: { [Humanoid]: boolean } = {}
+			local skillDmg = 280
+
+			for _, part in ipairs(parts) do
+				local model = part:FindFirstAncestorOfClass("Model")
+				if model and model ~= char then
+					local targetHum = model:FindFirstChildOfClass("Humanoid")
+					local targetRoot = (model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("Torso")) :: BasePart?
+					if targetHum and targetHum.Health > 0 and not hitHumanoids[targetHum] then
+						hitHumanoids[targetHum] = true
+						targetHum:TakeDamage(skillDmg)
+
+						local hitPos = if targetRoot then targetRoot.Position else part.Position
+						swordRemote:FireAllClients("SkillZHitVFX", hitPos, skillDmg, hrp.CFrame)
+					end
+				end
+			end
+		end)
+
+		task.delay(1.55, function()
+			state.busy = false
+			if state.character then state.character:SetAttribute("IsBusy", false) end
 		end)
 	end
 end)

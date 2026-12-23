@@ -111,6 +111,17 @@ local ANIMS_R6: { [string]: any } = {
 			{ t = 0.56, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
 		},
 	},
+	SkillZ = {
+		duration = 1.60, trailStart = 1.00, trailEnd = 1.30, glintAt = 0.96,
+		keys = {
+			{ t = 0.00, ease = easeOutCubic,   root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
+			{ t = 0.24, ease = easeInOutCubic, root = rad(-14,0,-8), rArm = rad(-8,4,178),      lArm = rad(-6,-8,-115),  neck = rad(8,0,6) },
+			{ t = 1.00, ease = easeInOutCubic, root = rad(-18,0,-10),rArm = rad(-6,6,184),      lArm = rad(-8,-10,-125), neck = rad(10,0,8) },
+			{ t = 1.16, ease = easeOutExpo,    root = rad(26,0,8),   rArm = rad(4,6,-16),       lArm = rad(14,10,36),    neck = rad(-16,0,-6) },
+			{ t = 1.34, ease = easeOutCubic,   root = rad(22,0,6),   rArm = rad(4,6,-12),       lArm = rad(12,8,30),     neck = rad(-12,0,-4) },
+			{ t = 1.60, ease = easeInOutCubic, root = READY_R6.root, rArm = READY_R6.rArm,      lArm = READY_R6.lArm,    neck = READY_R6.neck },
+		},
+	},
 }
 
 local READY_R15 = {
@@ -176,6 +187,17 @@ local ANIMS_R15: { [string]: any } = {
 			{ t = 0.20, ease = easeOutBack,    root = rad(-22,24,0),  rArm = rad(6,-18,-16),    lArm = rad(-38,-14,-18),neck = rad(12,-18,0) },
 			{ t = 0.35, ease = easeOutCubic,   root = rad(-18,20,0),  rArm = rad(10,-16,-14),   lArm = rad(-32,-12,-16),neck = rad(10,-14,0) },
 			{ t = 0.56, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
+		},
+	},
+	SkillZ = {
+		duration = 1.60, trailStart = 1.00, trailEnd = 1.30, glintAt = 0.96,
+		keys = {
+			{ t = 0.00, ease = easeOutCubic,   root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
+			{ t = 0.24, ease = easeInOutCubic, root = rad(14,-8,0),   rArm = rad(176,-4,8),     lArm = rad(115,8,6),    neck = rad(-8,6,0) },
+			{ t = 1.00, ease = easeInOutCubic, root = rad(18,-10,0),  rArm = rad(182,-6,6),     lArm = rad(125,10,8),   neck = rad(-10,8,0) },
+			{ t = 1.16, ease = easeOutExpo,    root = rad(-24,8,0),   rArm = rad(-14,-6,-4),    lArm = rad(-34,-10,-14),neck = rad(14,-6,0) },
+			{ t = 1.34, ease = easeOutCubic,   root = rad(-20,6,0),   rArm = rad(-10,-6,-4),    lArm = rad(-28,-8,-12), neck = rad(10,-4,0) },
+			{ t = 1.60, ease = easeInOutCubic, root = READY_R15.root, rArm = READY_R15.rArm,    lArm = READY_R15.lArm,  neck = READY_R15.neck },
 		},
 	},
 }
@@ -347,11 +369,12 @@ local SFX_DRAW     = "rbxassetid://5752235534"      -- Crisp metallic Sword Unsh
 local SFX_SHEATH   = "rbxassetid://76330370205277"  -- Smooth Sword Equip/Sheath slide
 local SFX_SWING    = "rbxassetid://134671877618939" -- Clean smooth sword swing whoosh (no noise)
 local SFX_HEAVY    = "rbxassetid://6241709963"      -- Heavy metallic sword swing (Hit 4 finisher)
-local SFX_HIT = "rbxassetid://127083126906441" -- Unified default M1 sword hit SFX
+local SFX_HIT            = "rbxassetid://127083126906441" -- Unified default M1 sword hit SFX
+local SFX_SKILL_Z_CHARGE = "rbxassetid://81159401817357"  -- SAO Sword Skill Charge (replace with uploaded asset ID if desired)
 
 task.spawn(function()
 	local preloadList: { Instance } = {}
-	for _, id in ipairs({ SFX_DRAW, SFX_SHEATH, SFX_SWING, SFX_HEAVY, SFX_HIT }) do
+	for _, id in ipairs({ SFX_DRAW, SFX_SHEATH, SFX_SWING, SFX_HEAVY, SFX_HIT, SFX_SKILL_Z_CHARGE }) do
 		local ap = Instance.new("AudioPlayer")
 		ap.Asset = id
 		table.insert(preloadList, ap)
@@ -595,6 +618,226 @@ local function spawnHitVFX(pos: Vector3, damage: number, step: number?, attacker
 	}):Play()
 	Debris:AddItem(anchor, 0.70)
 end
+
+-- ==========================================
+-- [Z] SAO "VERTICAL" BLUE GLOWING SWORD & VERTICAL SLASH VFX
+-- ==========================================
+local COL_SAO_BLUE     = Color3.fromRGB(48, 198, 255)
+local COL_SAO_BLUE_HOT = Color3.fromRGB(224, 248, 255)
+
+local function activateBlueSwordGlow(targetPlayer: Player?, duration: number?)
+	local char = targetPlayer and targetPlayer.Character
+	local sword = char and char:FindFirstChild("PlayerIronSword")
+	local blade = sword and sword:FindFirstChild("BladeCore") :: BasePart?
+	if not (sword and blade) then return end
+
+	local oldHl = sword:FindFirstChild("SAOBlueGlow")
+	if oldHl then oldHl:Destroy() end
+	local hl = Instance.new("Highlight")
+	hl.Name = "SAOBlueGlow"
+	hl.Adornee = sword
+	hl.FillColor = COL_SAO_BLUE
+	hl.FillTransparency = 0.85
+	hl.OutlineColor = COL_SAO_BLUE_HOT
+	hl.OutlineTransparency = 0.1
+	hl.Parent = sword
+
+	TweenService:Create(hl, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		FillTransparency = 0.12,
+		OutlineTransparency = 0,
+	}):Play()
+
+	local origStates: { [BasePart]: { color: Color3, material: Enum.Material } } = {}
+	for _, partName in ipairs({ "BladeCore", "BladeTipTop", "BladeTipBot" }) do
+		local p = sword:FindFirstChild(partName)
+		if p and p:IsA("BasePart") then
+			origStates[p] = { color = p.Color, material = p.Material }
+			p.Color = COL_SAO_BLUE
+			p.Material = Enum.Material.Neon
+		end
+	end
+
+	local light = Instance.new("PointLight")
+	light.Name = "SAOBladeLight"
+	light.Color = COL_SAO_BLUE
+	light.Range = 12
+	light.Brightness = 0.5
+	light.Parent = blade
+	TweenService:Create(light, TweenInfo.new(0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Brightness = 3.2,
+	}):Play()
+
+	local trail = blade:FindFirstChild("SlashTrail") :: Trail?
+	local origTrailColor = if trail then trail.Color else nil
+	if trail then
+		trail.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, COL_SAO_BLUE_HOT),
+			ColorSequenceKeypoint.new(0.4, COL_SAO_BLUE),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 110, 255)),
+		})
+	end
+
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < 1.02 and blade.Parent do
+			local spark = Instance.new("Part")
+			spark.Name = "SAOChargeSpark"
+			spark.Size = Vector3.new(0.10, 0.24, 0.10)
+			spark.Color = if math.random() > 0.35 then COL_SAO_BLUE else COL_SAO_BLUE_HOT
+			spark.Material = Enum.Material.Neon
+			spark.Anchored = true
+			spark.CanCollide = false
+			spark.CastShadow = false
+			local offset = Vector3.new((math.random() - 0.5) * 0.9, (math.random() - 0.3) * 2.4, (math.random() - 0.5) * 0.9)
+			spark.CFrame = blade.CFrame * CFrame.new(offset)
+			spark.Parent = workspace
+
+			TweenService:Create(spark, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				CFrame = spark.CFrame * CFrame.new(0, 1.4, 0),
+				Size = Vector3.new(0.02, 0.02, 0.02),
+				Transparency = 1,
+			}):Play()
+			Debris:AddItem(spark, 0.35)
+			task.wait(0.05)
+		end
+	end)
+
+	task.delay(duration or 1.42, function()
+		if hl.Parent then
+			TweenService:Create(hl, TweenInfo.new(0.25), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+			Debris:AddItem(hl, 0.28)
+		end
+		if light.Parent then
+			TweenService:Create(light, TweenInfo.new(0.25), { Brightness = 0 }):Play()
+			Debris:AddItem(light, 0.28)
+		end
+		for p, st in pairs(origStates) do
+			if p.Parent then
+				p.Color = st.color
+				p.Material = st.material
+			end
+		end
+		if trail and trail.Parent and origTrailColor then
+			trail.Color = origTrailColor
+		end
+	end)
+end
+
+local function spawnBlueVerticalHitVFX(hitPos: Vector3, damage: number, attackerCF: CFrame?)
+	local lookDir = if attackerCF then attackerCF.LookVector else Vector3.new(0, 0, -1)
+	local flatLook = Vector3.new(lookDir.X, 0, lookDir.Z)
+	if flatLook.Magnitude < 0.01 then flatLook = Vector3.new(0, 0, -1) else flatLook = flatLook.Unit end
+
+	local baseCF = CFrame.lookAt(hitPos - flatLook * 0.95, hitPos + flatLook * 2) * CFrame.Angles(0, 0, math.rad(90))
+	local SEGMENTS = 9
+	local ARC_RADIUS = 3.25
+	local ARC_SPAN = math.rad(94)
+	local MAX_THICK = 0.32
+	local LINGER = 1.15
+
+	local folder = Instance.new("Folder")
+	folder.Name = "SAOBlueVerticalSlash"
+	folder.Parent = workspace
+
+	for i = 1, SEGMENTS do
+		local t = (i - 0.5) / SEGMENTS
+		local centered = (t - 0.5) * 2
+		local taper = math.max(0.16, 1 - (centered * centered) * 0.85)
+		local theta = centered * (ARC_SPAN / 2)
+		local segLen = (ARC_RADIUS * ARC_SPAN / SEGMENTS) * 1.18
+		local thick = MAX_THICK * taper
+
+		local lx = math.sin(theta) * ARC_RADIUS
+		local lz = (1 - math.cos(theta)) * ARC_RADIUS * 0.85
+		local segCF = baseCF * CFrame.new(lx, 0, lz) * CFrame.Angles(0, -theta, 0)
+
+		local outer = Instance.new("Part")
+		outer.Size = Vector3.new(segLen, thick, 0.08)
+		outer.Color = COL_SAO_BLUE
+		outer.Material = Enum.Material.Neon
+		outer.Anchored = true
+		outer.CanCollide = false
+		outer.CastShadow = false
+		outer.CFrame = segCF
+		outer.Parent = folder
+
+		local core = Instance.new("Part")
+		core.Size = Vector3.new(segLen * 0.96, thick * 0.45, 0.10)
+		core.Color = COL_SAO_BLUE_HOT
+		core.Material = Enum.Material.Neon
+		core.Anchored = true
+		core.CanCollide = false
+		core.CastShadow = false
+		core.CFrame = segCF
+		core.Parent = folder
+
+		task.delay(0.18, function()
+			if not outer.Parent then return end
+			TweenService:Create(outer, TweenInfo.new(LINGER, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Size = Vector3.new(segLen * 1.08, 0.01, 0.02),
+				Transparency = 1,
+			}):Play()
+			TweenService:Create(core, TweenInfo.new(LINGER * 0.85, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Size = Vector3.new(segLen, 0.005, 0.02),
+				Transparency = 1,
+			}):Play()
+		end)
+	end
+	Debris:AddItem(folder, LINGER + 0.3)
+
+	local flash = Instance.new("Part")
+	flash.Shape = Enum.PartType.Ball
+	flash.Size = Vector3.new(0.8, 0.8, 0.8)
+	flash.Color = COL_SAO_BLUE
+	flash.Material = Enum.Material.Neon
+	flash.Anchored = true
+	flash.CanCollide = false
+	flash.CastShadow = false
+	flash.CFrame = CFrame.new(hitPos)
+	flash.Parent = workspace
+	TweenService:Create(flash, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(5.2, 5.2, 5.2),
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(flash, 0.32)
+
+	local anchor = Instance.new("Part")
+	anchor.Size = Vector3.new(0.1, 0.1, 0.1)
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CFrame = CFrame.new(hitPos + Vector3.new(0, 1.5, 0))
+	anchor.Parent = workspace
+
+	local bg = Instance.new("BillboardGui")
+	bg.Size = UDim2.new(3.0, 0, 1.25, 0)
+	bg.AlwaysOnTop = true
+	bg.Parent = anchor
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = "-" .. tostring(damage)
+	lbl.TextColor3 = Color3.fromRGB(110, 232, 255)
+	lbl.TextStrokeColor3 = Color3.fromRGB(12, 24, 42)
+	lbl.TextStrokeTransparency = 0.1
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextScaled = true
+	lbl.Parent = bg
+
+	TweenService:Create(anchor, TweenInfo.new(0.80, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		CFrame = anchor.CFrame * CFrame.new(0, 2.2, 0),
+	}):Play()
+	TweenService:Create(lbl, TweenInfo.new(0.80, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	}):Play()
+	Debris:AddItem(anchor, 0.85)
+
+	play3DAudio(SFX_HIT, hitPos, 1.15, 0.86)
+end
+
+local triggerSkillZCooldown: ((number) -> ())? = nil
 
 local StarterGui = game:GetService("StarterGui")
 
@@ -946,5 +1189,23 @@ swordRemote.OnClientEvent:Connect(function(eventType, arg1, arg2, arg3, arg4)
 		end)
 	elseif eventType == "HitVFX" then
 		spawnHitVFX(arg1, arg2, arg3, arg4)
+	elseif eventType == "PlaySkillZ" then
+		playAnimForPlayer(arg1, "SkillZ")
+		activateBlueSwordGlow(arg1, 1.42)
+		local hrp = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if hrp then
+			play3DAudio(SFX_SKILL_Z_CHARGE, hrp.Position, 0.95, 1.0)
+		end
+		if arg1 == localPlayer and triggerSkillZCooldown then
+			triggerSkillZCooldown(arg2 or 5.0)
+		end
+		task.delay(1.02, function()
+			local hrp2 = arg1 and arg1.Character and arg1.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if hrp2 then
+				play3DAudio(SFX_HEAVY, hrp2.Position, 1.05, 0.95)
+			end
+		end)
+	elseif eventType == "SkillZHitVFX" then
+		spawnBlueVerticalHitVFX(arg1, arg2, arg3)
 	end
 end)
