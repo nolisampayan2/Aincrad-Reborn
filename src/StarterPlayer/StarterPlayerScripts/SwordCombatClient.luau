@@ -596,52 +596,310 @@ local function spawnHitVFX(pos: Vector3, damage: number, step: number?, attacker
 	Debris:AddItem(anchor, 0.70)
 end
 
-local function setupHintUI()
+local StarterGui = game:GetService("StarterGui")
+
+local skillZAction = combatContext:WaitForChild("SkillZ") :: InputAction
+local skillXAction = combatContext:WaitForChild("SkillX") :: InputAction
+local skillCAction = combatContext:WaitForChild("SkillC") :: InputAction
+
+local function setupCombatHotbar()
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	end)
+
 	local pg = localPlayer:WaitForChild("PlayerGui")
-	local old = pg:FindFirstChild("SwordControlsHint")
-	if old then old:Destroy() end
+	for _, oldName in ipairs({ "SwordControlsHint", "AincradHotbarGui" }) do
+		local old = pg:FindFirstChild(oldName)
+		if old then old:Destroy() end
+	end
 
 	local sg = Instance.new("ScreenGui")
-	sg.Name = "SwordControlsHint"
+	sg.Name = "AincradHotbarGui"
 	sg.ResetOnSpawn = false
+	sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	sg.Parent = pg
 
-	local pill = Instance.new("Frame")
-	pill.AnchorPoint = Vector2.new(0.5, 1)
-	pill.Position = UDim2.new(0.5, 0, 1, -18)
-	pill.Size = UDim2.new(0, 320, 0, 34)
-	pill.BackgroundColor3 = Color3.fromRGB(20, 24, 30)
-	pill.BackgroundTransparency = 0.28
-	pill.BorderSizePixel = 0
-	pill.Parent = sg
+	local dock = Instance.new("Frame")
+	dock.Name = "HotbarDock"
+	dock.AnchorPoint = Vector2.new(0.5, 1)
+	dock.Position = UDim2.new(0.5, 0, 1, -18)
+	dock.Size = UDim2.new(0, 356, 0, 84)
+	dock.BackgroundColor3 = Color3.fromRGB(14, 18, 25)
+	dock.BackgroundTransparency = 0.24
+	dock.BorderSizePixel = 0
+	dock.Parent = sg
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = pill
+	local dockCorner = Instance.new("UICorner")
+	dockCorner.CornerRadius = UDim.new(0, 14)
+	dockCorner.Parent = dock
 
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(220, 228, 240)
-	stroke.Thickness = 1.2
-	stroke.Transparency = 0.45
-	stroke.Parent = pill
+	local dockStroke = Instance.new("UIStroke")
+	dockStroke.Color = Color3.fromRGB(165, 184, 210)
+	dockStroke.Thickness = 1.4
+	dockStroke.Transparency = 0.45
+	dockStroke.Parent = dock
 
-	local txt = Instance.new("TextLabel")
-	txt.Name = "HintText"
-	txt.Size = UDim2.fromScale(1, 1)
-	txt.BackgroundTransparency = 1
-	txt.Text = "[E / 1] Draw Iron Sword"
-	txt.TextColor3 = Color3.fromRGB(242, 246, 252)
-	txt.Font = Enum.Font.GothamMedium
-	txt.TextSize = 14
-	txt.Parent = pill
+	local dockGrad = Instance.new("UIGradient")
+	dockGrad.Rotation = 90
+	dockGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 40, 54)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 16, 22)),
+	})
+	dockGrad.Parent = dock
+
+	local accentLine = Instance.new("Frame")
+	accentLine.Name = "TopAccent"
+	accentLine.AnchorPoint = Vector2.new(0.5, 0)
+	accentLine.Position = UDim2.new(0.5, 0, 0, 0)
+	accentLine.Size = UDim2.new(0.45, 0, 0, 2)
+	accentLine.BackgroundColor3 = Color3.fromRGB(96, 228, 255)
+	accentLine.BackgroundTransparency = 0.25
+	accentLine.BorderSizePixel = 0
+	accentLine.Parent = dock
+
+	local m1Hint = Instance.new("TextLabel")
+	m1Hint.Name = "M1Hint"
+	m1Hint.AnchorPoint = Vector2.new(0.5, 1)
+	m1Hint.Position = UDim2.new(0.5, 0, 0, -6)
+	m1Hint.Size = UDim2.new(0, 220, 0, 18)
+	m1Hint.BackgroundTransparency = 1
+	m1Hint.Text = "[1 / E] Draw Iron Sword"
+	m1Hint.TextColor3 = Color3.fromRGB(220, 232, 248)
+	m1Hint.TextStrokeColor3 = Color3.fromRGB(10, 14, 20)
+	m1Hint.TextStrokeTransparency = 0.25
+	m1Hint.Font = Enum.Font.GothamMedium
+	m1Hint.TextSize = 12
+	m1Hint.Parent = dock
+
+	local function makeSlot(name: string, xPos: number, keyText: string, labelText: string, isWeapon: boolean)
+		local btn = Instance.new("TextButton")
+		btn.Name = name
+		btn.AnchorPoint = Vector2.new(0, 0.5)
+		btn.Position = UDim2.new(0, xPos, 0.5, 0)
+		btn.Size = UDim2.new(0, 68, 0, 68)
+		btn.BackgroundColor3 = Color3.fromRGB(22, 28, 38)
+		btn.BackgroundTransparency = 0.15
+		btn.BorderSizePixel = 0
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.Parent = dock
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 10)
+		corner.Parent = btn
+
+		local stroke = Instance.new("UIStroke")
+		stroke.Name = "SlotStroke"
+		stroke.Color = Color3.fromRGB(130, 146, 170)
+		stroke.Thickness = 1.5
+		stroke.Transparency = 0.35
+		stroke.Parent = btn
+
+		local bgGrad = Instance.new("UIGradient")
+		bgGrad.Rotation = 135
+		bgGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 50, 66)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 20, 28)),
+		})
+		bgGrad.Parent = btn
+
+		local keyBadge = Instance.new("Frame")
+		keyBadge.Name = "KeyBadge"
+		keyBadge.Position = UDim2.new(0, 4, 0, 4)
+		keyBadge.Size = UDim2.new(0, 20, 0, 18)
+		keyBadge.BackgroundColor3 = if isWeapon then Color3.fromRGB(56, 70, 92) else Color3.fromRGB(36, 44, 58)
+		keyBadge.BackgroundTransparency = 0.1
+		keyBadge.BorderSizePixel = 0
+		keyBadge.ZIndex = 5
+		keyBadge.Parent = btn
+
+		local kbCorner = Instance.new("UICorner")
+		kbCorner.CornerRadius = UDim.new(0, 5)
+		kbCorner.Parent = keyBadge
+
+		local keyLbl = Instance.new("TextLabel")
+		keyLbl.Size = UDim2.fromScale(1, 1)
+		keyLbl.BackgroundTransparency = 1
+		keyLbl.Text = keyText
+		keyLbl.TextColor3 = Color3.fromRGB(244, 248, 255)
+		keyLbl.Font = Enum.Font.GothamBold
+		keyLbl.TextSize = 11
+		keyLbl.ZIndex = 6
+		keyLbl.Parent = keyBadge
+
+		local title = Instance.new("TextLabel")
+		title.Name = "SlotTitle"
+		title.AnchorPoint = Vector2.new(0.5, 1)
+		title.Position = UDim2.new(0.5, 0, 1, -3)
+		title.Size = UDim2.new(1, -6, 0, 14)
+		title.BackgroundTransparency = 1
+		title.Text = labelText
+		title.TextColor3 = Color3.fromRGB(205, 218, 236)
+		title.TextStrokeColor3 = Color3.fromRGB(10, 12, 16)
+		title.TextStrokeTransparency = 0.35
+		title.Font = Enum.Font.GothamMedium
+		title.TextSize = 10
+		title.TextTruncate = Enum.TextTruncate.AtEnd
+		title.ZIndex = 5
+		title.Parent = btn
+
+		local cdOverlay = Instance.new("Frame")
+		cdOverlay.Name = "CooldownOverlay"
+		cdOverlay.AnchorPoint = Vector2.new(0, 1)
+		cdOverlay.Position = UDim2.fromScale(0, 1)
+		cdOverlay.Size = UDim2.fromScale(1, 0)
+		cdOverlay.BackgroundColor3 = Color3.fromRGB(8, 12, 18)
+		cdOverlay.BackgroundTransparency = 0.35
+		cdOverlay.BorderSizePixel = 0
+		cdOverlay.ZIndex = 7
+		cdOverlay.Parent = btn
+		local cdCorner = Instance.new("UICorner")
+		cdCorner.CornerRadius = UDim.new(0, 10)
+		cdCorner.Parent = cdOverlay
+
+		return btn, stroke, keyBadge
+	end
+
+	-- Slot 1: Live 3D Iron Sword ViewportFrame
+	local slot1, slot1Stroke, slot1Badge = makeSlot("Slot1_Weapon", 12, "1", "Iron Sword", true)
+
+	local vp = Instance.new("ViewportFrame")
+	vp.Name = "SwordViewport"
+	vp.Size = UDim2.new(1, -6, 1, -12)
+	vp.Position = UDim2.new(0, 3, 0, 2)
+	vp.BackgroundTransparency = 1
+	vp.Ambient = Color3.fromRGB(190, 208, 232)
+	vp.LightColor = Color3.fromRGB(255, 255, 255)
+	vp.LightDirection = Vector3.new(-1, -1, -1)
+	vp.ZIndex = 3
+	vp.Parent = slot1
+
+	local vpCam = Instance.new("Camera")
+	vpCam.FieldOfView = 38
+	vpCam.CFrame = CFrame.lookAt(Vector3.new(0, 1.55, 5.2), Vector3.new(0, 1.55, 0))
+	vpCam.Parent = vp
+	vp.CurrentCamera = vpCam
+
+	local weaponsFolder = ReplicatedStorage:FindFirstChild("Weapons")
+	local swordTemplate = weaponsFolder and weaponsFolder:FindFirstChild("IronSword") :: Model?
+	if swordTemplate then
+		local preview = swordTemplate:Clone()
+		preview.Parent = vp
+		preview:PivotTo(CFrame.new(-0.75, 0.45, 0) * CFrame.Angles(0, math.rad(72), math.rad(-42)))
+	end
+
+	local equipDot = Instance.new("Frame")
+	equipDot.Name = "EquippedDot"
+	equipDot.AnchorPoint = Vector2.new(1, 0)
+	equipDot.Position = UDim2.new(1, -6, 0, 6)
+	equipDot.Size = UDim2.new(0, 8, 0, 8)
+	equipDot.BackgroundColor3 = Color3.fromRGB(96, 232, 255)
+	equipDot.BackgroundTransparency = 1
+	equipDot.BorderSizePixel = 0
+	equipDot.ZIndex = 6
+	equipDot.Parent = slot1
+	local dotCorner = Instance.new("UICorner")
+	dotCorner.CornerRadius = UDim.new(1, 0)
+	dotCorner.Parent = equipDot
+
+	slot1.MouseButton1Click:Connect(function()
+		swordRemote:FireServer("ToggleEquip")
+	end)
+
+	local divider = Instance.new("Frame")
+	divider.Name = "Divider"
+	divider.AnchorPoint = Vector2.new(0, 0.5)
+	divider.Position = UDim2.new(0, 92, 0.5, 0)
+	divider.Size = UDim2.new(0, 2, 0, 48)
+	divider.BackgroundColor3 = Color3.fromRGB(120, 140, 168)
+	divider.BackgroundTransparency = 0.55
+	divider.BorderSizePixel = 0
+	divider.Parent = dock
+
+	-- Skill Slots: [Z], [X], [C]
+	local skillSlots: { [string]: () -> () } = {}
+	local skillMeta = {
+		{ key = "Z", name = "SkillZ", title = "Skill 1", x = 106, accent = Color3.fromRGB(96, 224, 255) },
+		{ key = "X", name = "SkillX", title = "Skill 2", x = 186, accent = Color3.fromRGB(255, 112, 124) },
+		{ key = "C", name = "SkillC", title = "Skill 3", x = 266, accent = Color3.fromRGB(255, 198, 76) },
+	}
+
+	for _, meta in ipairs(skillMeta) do
+		local btn, stroke = makeSlot("Slot_" .. meta.key, meta.x, meta.key, meta.title, false)
+
+		local diamond = Instance.new("Frame")
+		diamond.Name = "SkillEmblem"
+		diamond.AnchorPoint = Vector2.new(0.5, 0.5)
+		diamond.Position = UDim2.new(0.5, 0, 0.44, 0)
+		diamond.Size = UDim2.new(0, 20, 0, 20)
+		diamond.Rotation = 45
+		diamond.BackgroundColor3 = meta.accent
+		diamond.BackgroundTransparency = 0.72
+		diamond.BorderSizePixel = 0
+		diamond.ZIndex = 3
+		diamond.Parent = btn
+
+		local dStroke = Instance.new("UIStroke")
+		dStroke.Color = meta.accent
+		dStroke.Thickness = 1.4
+		dStroke.Transparency = 0.45
+		dStroke.Parent = diamond
+
+		local innerDot = Instance.new("Frame")
+		innerDot.AnchorPoint = Vector2.new(0.5, 0.5)
+		innerDot.Position = UDim2.fromScale(0.5, 0.5)
+		innerDot.Size = UDim2.new(0, 6, 0, 6)
+		innerDot.BackgroundColor3 = Color3.fromRGB(240, 248, 255)
+		innerDot.BackgroundTransparency = 0.35
+		innerDot.BorderSizePixel = 0
+		innerDot.Parent = diamond
+
+		local function pulseSlot()
+			TweenService:Create(btn, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.new(0, meta.x, 0.5, -5),
+			}):Play()
+			TweenService:Create(stroke, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Color = meta.accent,
+				Transparency = 0.05,
+			}):Play()
+			task.delay(0.14, function()
+				TweenService:Create(btn, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Position = UDim2.new(0, meta.x, 0.5, 0),
+				}):Play()
+				TweenService:Create(stroke, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Color = Color3.fromRGB(130, 146, 170),
+					Transparency = 0.35,
+				}):Play()
+			end)
+		end
+
+		btn.MouseButton1Click:Connect(pulseSlot)
+		skillSlots[meta.key] = pulseSlot
+	end
+
+	skillZAction.Pressed:Connect(function() if skillSlots.Z then skillSlots.Z() end end)
+	skillXAction.Pressed:Connect(function() if skillSlots.X then skillSlots.X() end end)
+	skillCAction.Pressed:Connect(function() if skillSlots.C then skillSlots.C() end end)
 
 	local function bindChar(char: Model)
 		local function refresh()
-			if char:GetAttribute("SwordEquipped") then
-				txt.Text = "[LMB] M1 Slash Combo   •   [E / 1] Sheath"
-			else
-				txt.Text = "[E / 1] Draw Iron Sword"
-			end
+			local eq = (char:GetAttribute("SwordEquipped") == true)
+			TweenService:Create(slot1, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.new(0, 12, 0.5, if eq then -5 else 0),
+			}):Play()
+			TweenService:Create(slot1Stroke, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Color = if eq then Color3.fromRGB(96, 232, 255) else Color3.fromRGB(130, 146, 170),
+				Thickness = if eq then 2.2 else 1.5,
+				Transparency = if eq then 0.05 else 0.35,
+			}):Play()
+			TweenService:Create(slot1Badge, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				BackgroundColor3 = if eq then Color3.fromRGB(46, 168, 210) else Color3.fromRGB(56, 70, 92),
+			}):Play()
+			TweenService:Create(equipDot, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				BackgroundTransparency = if eq then 0 else 1,
+			}):Play()
+
+			m1Hint.Text = if eq then "[LMB] M1 Slash Combo  •  [1 / E] Sheath" else "[1 / E] Draw Iron Sword"
 		end
 		char:GetAttributeChangedSignal("SwordEquipped"):Connect(refresh)
 		refresh()
@@ -653,7 +911,7 @@ local function setupHintUI()
 	end
 end
 
-setupHintUI()
+setupCombatHotbar()
 
 toggleAction.Pressed:Connect(function()
 	swordRemote:FireServer("ToggleEquip")
